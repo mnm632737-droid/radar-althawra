@@ -341,7 +341,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 14px 26px;color:var(--dim);font-
   <main id="main"></main>
 </div>
 
-<footer>رادار الأخبار — صحيفة الثورة · تُحفظ المصادر والكلمات والمفضلة والأخبار والإشعارات على هذا الجهاز فقط، وتُجلب العناوين لحظياً عند الفتح وكل 90 ثانية، ويصلك جديدها في جرس الإشعارات 🔔.</footer>
+<footer>رادار الأخبار — صحيفة الثورة · تُحفظ المصادر والكلمات والمفضلة والأخبار والإشعارات على هذا الجهاز فقط، وتُجلب العناوين لحظياً عند الفتح وكل 30 ثانية، ويصلك جديدها في جرس الإشعارات 🔔.</footer>
 
 <!-- login modal -->
 <div class="modalback" id="loginBack" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
@@ -448,7 +448,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 14px 26px;color:var(--dim);font-
 <script>
 "use strict";
 /* ================= definitions ================= */
-const POLL_SECONDS = 90;
+const POLL_SECONDS = 30;
 const WINDOW_DEFS = [
   {slug:"local",name:"المصادر المحلية",mode:"sources",color:"#047857",
    desc:"مصادر محلية يضيفها المدير بالاسم والرابط، وتعرض كل جديدها بدون كلمات مفتاحية",
@@ -561,12 +561,12 @@ let seenIds=new Set(load("seen",[]));
 let seenInit=load("seenInit",false);
 let lastUpdate=load("lastUpdate",null);
 let theme=load("theme","system");
-let autoOn=load("autoOn",true);
+let autoOn=true; // automatic refresh always starts on open; the toggle only pauses this session
 let tab=load("tab","radar");
 let sel={radar:load("selRadar","auto"),cats:load("selCats","auto")};
 let view="home";                                  // home | favorites | search | settings
 let searchTerm="",searchResults=null,searchBusy=false;
-let fetching=false,countdown=POLL_SECONDS;
+let fetching=false,countdown=POLL_SECONDS,nextRefreshAt=Date.now()+POLL_SECONDS*1000;
 let notifications=load("notifications",[]);       // news notifications, newest first
 let notifiedIds=new Set(load("notifiedIds",[]));  // article ids already notified (even after clearing)
 let notifSugg=load("notifSugg",{read:[],dismissed:[]});
@@ -857,7 +857,7 @@ function totalArticles(){const ids=new Set();
 
 /* ================= notifications (bell 🔔) =================
    Two kinds, one inbox: (1) new articles matching each keyword window's
-   keywords, added by every live refresh (on open and every 90 seconds);
+   keywords, added by every live refresh (on open and every 30 seconds);
    (2) suggested sources the admin has not approved yet, approvable with
    «إضافة» right from the notification (admin only). The log is kept on
    this device; the badge counts unread news plus, for the admin, unread
@@ -911,7 +911,7 @@ function renderNotifications(){
   let h="<h3>📰 أخبار جديدة مطابقة لكلمات النوافذ ("+notifications.length+")</h3>";
   if(!notifications.length){
     h+='<p class="notif-empty">لا إشعارات أخبار بعد. عند وصول أخبار جديدة مطابقة لكلمات كل نافذة '
-      +"في التحديث اللحظي (عند فتح التطبيق وكل 90 ثانية) ستظهر هنا بعنوانها ومصدرها ووقتها.</p>";
+      +"في التحديث اللحظي (عند فتح التطبيق وكل 30 ثانية) ستظهر هنا بعنوانها ومصدرها ووقتها.</p>";
   }else{
     h+=notifications.map(n=>{
       const when=n.ts?relTime(n.ts)+" · "+clock(n.ts):"وصل "+relTime(n.createdAt);
@@ -1018,7 +1018,9 @@ $("#notifClear").addEventListener("click",()=>{
 /* ================= refresh ================= */
 async function refresh(manual){
   if(fetching)return;
-  fetching=true;renderStatus();
+  fetching=true;
+  nextRefreshAt=Date.now()+POLL_SECONDS*1000;countdown=POLL_SECONDS;
+  renderStatus();
   const kwBefore=new Set();
   ["arab_intl","agencies","org_intl"].forEach(sc=>
     windowArticles(sc).forEach(a=>kwBefore.add(a.id)));
@@ -1042,7 +1044,7 @@ async function refresh(manual){
   if(okCount>0){lastUpdate=Date.now();save("lastUpdate",lastUpdate)}
   // new keyword matches -> bell notifications. kwBefore is what was cached
   // before this refresh, so on open this is exactly what arrived since the
-  // app was last opened; every 90-second refresh adds only its own new
+  // app was last opened; every 30-second refresh adds only its own new
   // matches. First ever fetch seeds silently instead of flooding the bell.
   let freshCount=0;
   if(seenInit){
@@ -1073,20 +1075,25 @@ async function refresh(manual){
   }
   if(!seenInit){Object.values(buckets).flat().forEach(a=>{seenIds.add(a.id);notifiedIds.add(a.id)});
     seenInit=true;save("seenInit",true);save("seen",[...seenIds].slice(-3000));saveNotifications()}
-  fetching=false;countdown=POLL_SECONDS;
+  fetching=false;
+  countdown=Math.max(0,Math.ceil((nextRefreshAt-Date.now())/1000));
   renderAll(false);
   if(freshCount&&!document.hidden&&!$("#notifBack").classList.contains("open"))
     toast("🔔 وصل "+freshCount+" خبر جديد مطابق لكلمات النوافذ — افتح جرس الإشعارات");
   else if(manual)toast(okCount?"حُدّثت الأخبار الآن":"تعذر التحديث الآن؛ تُعرض آخر أخبار محفوظة");
+  if(autoOn&&Date.now()>=nextRefreshAt)refresh(false);
 }
 setInterval(()=>{
-  if(!autoOn||fetching||document.hidden)return;
-  countdown--;
-  if(countdown<=0){refresh(false);return}
-  renderStatus();
-},1000);
+  if(!autoOn)return;
+  const remaining=Math.max(0,Math.ceil((nextRefreshAt-Date.now())/1000));
+  if(remaining<=0){if(countdown!==0){countdown=0;if(!document.hidden)renderStatus()}
+    if(!fetching)refresh(false);return}
+  if(remaining!==countdown){countdown=remaining;if(!document.hidden)renderStatus()}
+},200);
 document.addEventListener("visibilitychange",()=>{
-  if(!document.hidden&&autoOn&&lastUpdate&&Date.now()-lastUpdate>POLL_SECONDS*1000)refresh(false);
+  if(document.hidden||!autoOn)return;
+  if(Date.now()>=nextRefreshAt){if(!fetching)refresh(false)}
+  else{countdown=Math.ceil((nextRefreshAt-Date.now())/1000);renderStatus()}
 });
 
 /* ================= rendering ================= */
@@ -1099,8 +1106,8 @@ function renderStatus(){
   const parts=[];
   parts.push("آخر تحديث: <b>"+(lastUpdate?clock(lastUpdate):"—")+"</b>");
   if(fetching)parts.push('<span class="fetching">جارٍ جلب أحدث العناوين…</span>');
-  else if(autoOn)parts.push("التالي خلال "+countdown+" ثانية");
-  else parts.push("التحديث التلقائي متوقف");
+  if(autoOn)parts.push("التالي خلال "+countdown+" ثانية");
+  else if(!fetching)parts.push("التحديث التلقائي متوقف");
   if(cfg.employeeMode&&!isAdmin())parts.push("وضع الموظف: تصفح فقط");
   if(isAdmin())parts.push("داخل كمدير");
   $("#statusLine").innerHTML=parts.join(" · ");
@@ -1723,8 +1730,8 @@ $("#themeBtn").addEventListener("click",()=>{
   theme=dark?"light":"dark";save("theme",theme);applyTheme();
 });
 $("#autoBtn").addEventListener("click",()=>{
-  autoOn=!autoOn;save("autoOn",autoOn);countdown=POLL_SECONDS;renderStatus();
-  toast(autoOn?"التحديث التلقائي يعمل كل 90 ثانية":"أُوقف التحديث التلقائي");
+  autoOn=!autoOn;save("autoOn",autoOn);countdown=POLL_SECONDS;nextRefreshAt=Date.now()+POLL_SECONDS*1000;renderStatus();
+  toast(autoOn?"التحديث التلقائي يعمل كل 30 ثانية":"أُوقف التحديث التلقائي");
 });
 $("#searchForm").addEventListener("submit",async e=>{
   e.preventDefault();
