@@ -486,7 +486,7 @@ const SUGGESTED_KEYWORDS = {
 const SUGGESTED_SOURCES = {
   local:[
     {name:"صحيفة الثورة",url:"https://althawra-news.net",kind:"media",region:"local"},
-    {name:"وكالة سبأ",url:"https://www.saba.ye",kind:"agency",region:"local"},
+    {name:"وكالة سبأ",url:"https://sabanew.net",kind:"agency",region:"local"},
     {name:"عدن الغد",url:"https://adengad.net",kind:"media",region:"local"},
     {name:"المصدر أونلاين",url:"https://almasdaronline.com",kind:"media",region:"local"},
     {name:"قناة بلقيس",url:"https://belqees.tv",kind:"media",region:"local"},
@@ -503,7 +503,7 @@ const SUGGESTED_SOURCES = {
     {name:"الشرق الأوسط",url:"https://aawsat.com",kind:"media",region:"arab"},
     {name:"الأناضول عربي",url:"https://www.aa.com.tr/ar",kind:"agency",region:"foreign"}],
   agencies:[
-    {name:"وكالة سبأ (اليمن)",url:"https://www.saba.ye",kind:"agency",region:"local"},
+    {name:"وكالة سبأ (اليمن)",url:"https://sabanew.net",kind:"agency",region:"local"},
     {name:"واس (السعودية)",url:"https://www.spa.gov.sa",kind:"agency",region:"arab"},
     {name:"قنا (قطر)",url:"https://www.qna.org.qa",kind:"agency",region:"arab"},
     {name:"وام (الإمارات)",url:"https://www.wam.ae",kind:"agency",region:"arab"},
@@ -768,19 +768,76 @@ function parseJsonFeed(data,override){
       source:sourceName||domain||"مصدر غير معروف",domain,ts};
   }).filter(a=>a.title&&a.link);
 }
-async function fetchFeed(url,override){
-  let lastErr=null;
-  for(const relay of relayOrder()){
-    try{
-      const res=await fetchWithTimeout(relay.make(url),10000);
-      if(!res.ok)throw new Error("HTTP "+res.status);
-      const arts=relay.json?parseJsonFeed(await res.json(),override)
-                           :parseXmlFeed(await res.text(),override);
-      if(arts.length){save("relay",relay.id);return arts.slice(0,60)}
-      throw new Error("خلاصة فارغة");
-    }catch(e){lastErr=e}
+/* وكالة سبأ: موقعها الرسمي sabanew.net وخلاصتها الرسمية
+   rss.php?lang=ar، بينما saba.ye يردّ 403 ولا خلاصة مكتشفة فيه،
+   فكان المصدر يبقى بلا أخبار. أي مصدر لسبأ — مضاف من المقترحات
+   أو يدوياً بالاسم أو بأيٍّ من النطاقين — يُجلب من الخلاصة
+   الرسمية أولاً عبر الوسطاء واحداً بعد الآخر، ثم كبديل أخير عبر
+   بحث الأخبار عن sabanew.net، ولا يُعدّ فاشلاً بعد محاولة واحدة. */
+const SABA_FEED="https://sabanew.net/rss.php?lang=ar";
+function isSabaDomain(d){d=String(d||"").toLowerCase().replace(/^www\./,"");
+  return d==="sabanew.net"||d.endsWith(".sabanew.net")||d==="saba.ye"||d.endsWith(".saba.ye")}
+function isSabaSource(s){if(!s)return false;
+  return isSabaDomain(s.domain||domainOf(s.url||""))||/سبأ/.test(s.name||"")}
+function sameSourceDomain(a,b){a=String(a||"").toLowerCase().replace(/^www\./,"");
+  b=String(b||"").toLowerCase().replace(/^www\./,"");
+  return a===b||(isSabaDomain(a)&&isSabaDomain(b))}
+function fetchErrorReason(e){
+  if(!e)return"سبب غير معروف";
+  if(e.name==="AbortError")return"انتهت مهلة الجلب";
+  const m=String(e.message||e);
+  if(/^HTTP \d+$/.test(m)||m==="خلاصة فارغة")return m;
+  return"تعذر الاتصال (حظر CORS أو الشبكة)";
+}
+async function fetchViaRelay(relay,url,override,timeoutMs){
+  const res=await fetchWithTimeout(relay.make(url),timeoutMs);
+  if(!res.ok)throw new Error("HTTP "+res.status);
+  const arts=relay.json?parseJsonFeed(await res.json(),override)
+                       :parseXmlFeed(await res.text(),override);
+  if(!arts.length)throw new Error("خلاصة فارغة");
+  save("relay",relay.id);
+  return arts.slice(0,60);
+}
+async function fetchFeed(url,override,opts){
+  opts=opts||{};
+  const timeoutMs=opts.timeout||10000;
+  const relays=opts.relays||relayOrder();
+  const attempts=[]; // {label,reason} — kept so the error can say why
+  async function tryRelays(feedUrl,label){
+    for(const relay of relays){
+      try{return await fetchViaRelay(relay,feedUrl,override,timeoutMs)}
+      catch(e){attempts.push({label:label+" عبر "+relay.id,reason:fetchErrorReason(e)})}
+    }
+    return null;
   }
-  throw lastErr||new Error("تعذر الجلب");
+  let arts=await tryRelays(url,opts.label||"الخلاصة");
+  if(!arts&&opts.retryDelay){
+    // a relay may be briefly rate-limited (HTTP 503); one more try of
+    // the first relay after a short wait before giving up on the feed
+    await new Promise(r=>setTimeout(r,opts.retryDelay));
+    try{arts=await fetchViaRelay(relays[0],url,override,timeoutMs)}
+    catch(e){attempts.push({label:(opts.label||"الخلاصة")+" عبر "+relays[0].id+" (إعادة محاولة)",
+      reason:fetchErrorReason(e)})}
+  }
+  if(!arts&&opts.fallbackUrl)arts=await tryRelays(opts.fallbackUrl,"بحث الأخبار");
+  if(arts)return arts;
+  const err=new Error("تعذر الجلب");
+  err.attempts=attempts;
+  throw err;
+}
+function detailedFetchError(e){
+  const attempts=(e&&e.attempts)||[];
+  const short=a=>a.label.replace("خلاصة سبأ الرسمية عبر ","")
+    .replace("بحث الأخبار عبر ","بحث الأخبار/")+": "+a.reason;
+  const primary=[...new Set(attempts.filter(a=>!a.label.startsWith("بحث الأخبار")).map(short))];
+  const fallback=attempts.filter(a=>a.label.startsWith("بحث الأخبار"));
+  const reasons=primary.slice(0,6);
+  if(fallback.length)reasons.push("بحث الأخبار عن sabanew.net: "
+    +[...new Set(fallback.map(a=>a.reason))].join("، "));
+  return "تعذر جلب أحدث العناوين الآن رغم تجربة خلاصة سبأ الرسمية عبر عدة وسطاء "
+    +"ثم بحث الأخبار"
+    +(reasons.length?" (السبب: "+reasons.join("؛ ")+")":"")
+    +"؛ تُعرض آخر نسخة محفوظة على الجهاز وسيُعاد الجلب تلقائياً كل 30 ثانية.";
 }
 function gnews(feed){const base="https://news.google.com/rss",p="hl=ar&gl=YE&ceid=YE:ar";
   return feed.type==="topic"?base+"/headlines/section/topic/"+feed.q+"?"+p
@@ -788,6 +845,7 @@ function gnews(feed){const base="https://news.google.com/rss",p="hl=ar&gl=YE&cei
 function looksLikeFeed(url){try{const u=new URL(url);
   return/(rss|feed|atom)/i.test(u.pathname)||u.pathname.endsWith(".xml")||u.searchParams.has("feed")}catch(e){return false}}
 async function discoverFeed(url){
+  if(isSabaDomain(domainOf(url)))return SABA_FEED;
   if(looksLikeFeed(url))return url;
   for(const relay of relayOrder().filter(r=>!r.json)){
     try{
@@ -813,11 +871,23 @@ function enabledKeywords(scope){return cfg.keywords.filter(k=>k.enabled&&k.scope
 function buildJobs(){
   const jobs=[];
   CAT_DEFS.forEach(c=>jobs.push({bucket:"cat:"+c.slug,url:gnews(c.feed)}));
-  enabledSources().forEach(s=>jobs.push({bucket:"src:"+s.id,
-    url:s.feedUrl||gnews({type:"search",q:"site:"+s.domain+" when:7d"}),
-    override:{name:s.name,domain:s.domain}}));
+  enabledSources().forEach(s=>{
+    if(isSabaSource(s)){
+      // official feed first (via the relays in their fixed order, with
+      // a longer timeout), news search about sabanew.net as last resort;
+      // applies even to a Saba source added earlier with saba.ye
+      jobs.push({bucket:"src:"+s.id,url:SABA_FEED,saba:true,
+        fallbackUrl:gnews({type:"search",q:"site:sabanew.net when:7d"}),
+        override:{name:s.name,domain:"sabanew.net"}});
+      return;
+    }
+    jobs.push({bucket:"src:"+s.id,
+      url:s.feedUrl||gnews({type:"search",q:"site:"+s.domain+" when:7d"}),
+      override:{name:s.name,domain:s.domain}});
+  });
   ["arab_intl","agencies","org_intl"].forEach(scope=>{
-    const sites=[...new Set(enabledSources(scope).map(s=>s.domain))];
+    const sites=[...new Set(enabledSources(scope).map(s=>
+      isSabaDomain(s.domain)?"sabanew.net":s.domain))];
     enabledKeywords(scope).forEach(k=>{
       if(scope!=="arab_intl"&&sites.length===0)return; // needs approved sources first
       const q=sites.length?k.text+" ("+sites.map(d=>"site:"+d).join(" OR ")+") when:"+(scope==="arab_intl"?"3d":"7d")
@@ -868,7 +938,7 @@ function pendingSuggestions(){
   WINDOW_DEFS.forEach(w=>{
     SUGGESTED_SOURCES[w.slug].forEach((s,i)=>{
       const key=suggKey(w.slug,s);
-      const added=cfg.sources.some(x=>x.window===w.slug&&domainOf(x.url)===domainOf(s.url));
+      const added=cfg.sources.some(x=>x.window===w.slug&&sameSourceDomain(domainOf(x.url),domainOf(s.url)));
       if(added||notifSugg.dismissed.includes(key))return;
       out.push({win:w.slug,index:i,source:s,key,read:notifSugg.read.includes(key)});
     });
@@ -1030,10 +1100,14 @@ async function refresh(manual){
     while(idx<jobs.length){
       const job=jobs[idx++];
       try{
-        const arts=await fetchFeed(job.url,job.override);
+        const arts=await fetchFeed(job.url,job.override,job.saba
+          ?{timeout:16000,relays:RELAYS,retryDelay:4000,
+            fallbackUrl:job.fallbackUrl,label:"خلاصة سبأ الرسمية"}
+          :undefined);
         buckets[job.bucket]=arts;delete bucketErr[job.bucket];okCount++;
       }catch(e){
-        bucketErr[job.bucket]="تعذر جلب أحدث العناوين الآن؛ تُعرض آخر نسخة محفوظة على الجهاز وسيُعاد الجلب تلقائياً.";
+        bucketErr[job.bucket]=job.saba?detailedFetchError(e)
+          :"تعذر جلب أحدث العناوين الآن؛ تُعرض آخر نسخة محفوظة على الجهاز وسيُعاد الجلب تلقائياً.";
       }
       done++;
       if(done%3===0||done===jobs.length){save("buckets",buckets);save("bucketErr",bucketErr);renderAll(false)}
@@ -1406,7 +1480,7 @@ function settingsHtml(){
   WINDOW_DEFS.forEach(w=>{
     h+='<div class="sugggroup"><h4>'+esc(w.name)+"</h4>"
       +SUGGESTED_SOURCES[w.slug].map((s,i)=>{
-        const added=cfg.sources.some(x=>x.window===w.slug&&domainOf(x.url)===domainOf(s.url));
+        const added=cfg.sources.some(x=>x.window===w.slug&&sameSourceDomain(domainOf(x.url),domainOf(s.url)));
         return '<div class="suggrow"><div class="info"><b>'+esc(s.name)+"</b><span>"+esc(s.url)+"</span></div>"
           +'<span class="tag">'+esc(KIND_LABEL[s.kind])+"</span>"
           +(added?'<span class="tag" style="color:var(--ok)">✓ مضاف</span>'
@@ -1443,7 +1517,7 @@ async function addSource(data){
   const url=/^https?:\/\//i.test(data.url.trim())?data.url.trim():"https://"+data.url.trim();
   const domain=domainOf(url);
   if(!domain)throw new Error("الرابط غير صحيح");
-  if(cfg.sources.some(s=>s.window===data.window&&s.domain===domain))
+  if(cfg.sources.some(s=>s.window===data.window&&sameSourceDomain(s.domain,domain)))
     throw new Error("هذا المصدر مضاف أصلاً إلى هذه النافذة");
   const feedUrl=await discoverFeed(url);
   const src={id:uid(),name:data.name.trim(),url,domain,feedUrl:feedUrl||null,
