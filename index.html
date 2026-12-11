@@ -556,11 +556,12 @@ document.querySelectorAll(".modalback").forEach(m=>m.addEventListener("click",e=
 $("#confirmYes").addEventListener("click",()=>{closeModal("confirmBack");if(confirmCb)confirmCb()});
 
 /* ================= install app (home-screen shortcut) =================
-   The public link is hosted on muse.ai, so the browser's own
-   "Install app" entry installs the host (Muse), not the radar.
-   This button therefore guides to "Add to Home screen" as a radar
-   shortcut, and only triggers a native install prompt when the
-   browser offers one for this page itself (beforeinstallprompt). */
+   The radar is hosted on GitHub Pages
+   (https://mnm632737-droid.github.io/radar-althawra/), so Chrome's
+   "Install app" entry installs the radar itself with the Al-Thawra
+   logo; "Add to Home screen" remains a valid alternative. This
+   button guides through both and triggers a native install prompt
+   when the browser offers one for this page (beforeinstallprompt). */
 const installState={
   prompt:null,
   installed:load("installed",false)
@@ -609,9 +610,10 @@ function installStepsHtml(){
       +"<li>سمِّ الاختصار <b>«رادار الأخبار»</b> وأكّد الإضافة.</li>";
   }
   return '<ol class="install-steps">'+steps+"</ol>"
-    +'<div class="install-note"><b>تنبيه مهم:</b> رابط الرادار مستضاف على موقع Muse، '
-    +"لذلك خيار <b>«تثبيت التطبيق»</b> في قائمة المتصفح يثبّت تطبيق Muse نفسه لا رادار الثورة. "
-    +"الطريق الصحيح لفتح الرادار من شاشتك هو <b>«إضافة إلى الشاشة الرئيسية»</b> كاختصار للرادار، "
+    +'<div class="install-note"><b>تنبيه:</b> الرادار مستضاف على GitHub Pages على الرابط '
+    +'<span dir="ltr">https://mnm632737-droid.github.io/radar-althawra/</span>، '
+    +"لذلك خيار <b>«تثبيت التطبيق»</b> في قائمة كروم يثبّت رادار الأخبار نفسه بشعار الثورة. "
+    +"وخيار <b>«إضافة إلى الشاشة الرئيسية»</b> يبقى بديلاً صحيحاً أيضاً كاختصار للرادار، "
     +"وسمِّه «رادار الأخبار» عند الإضافة.</div>";
 }
 function openInstall(){
