@@ -219,6 +219,23 @@ main{flex:1;min-width:0}
 .field{display:flex;flex-direction:column;gap:3px;font-size:.87rem;font-weight:600;color:var(--dim)}
 .field input,.field select,.field textarea{border:1px solid var(--border);background:var(--surface);
   border-radius:10px;padding:8px 11px;font-weight:400;color:var(--text);width:100%}
+@media (min-width:700px){.field.wide{grid-column:span 2}}
+.urlwithbtn{display:flex;gap:6px}
+.urlwithbtn input{flex:1;min-width:0}
+.urlwithbtn .btn{flex:none}
+.rssresult{margin-top:10px}
+.rssresult:empty{margin-top:0}
+.rssmsg{color:var(--dim);font-size:.9rem;margin:0 0 8px;line-height:1.65}
+.rssmsg b{color:var(--text)}
+.rsslist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.rssitem{display:flex;gap:9px;align-items:center;flex-wrap:wrap;background:var(--surface-alt);
+  border:1px solid var(--border);border-radius:11px;padding:8px 11px}
+.rssitem.picked{border-color:var(--ok)}
+.rssitem .info{flex:1;min-width:190px}
+.rssitem .info b{display:block;font-size:.92rem}
+.rssitem .info .rssurl{display:block;direction:ltr;text-align:left;word-break:break-all;
+  color:var(--dim);font-size:.79rem;font-weight:400}
+.rssitem .via{color:var(--dim);font-size:.78rem;font-weight:400}
 .formrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px;align-items:center}
 .srclist{list-style:none;margin:0;padding:0}
 .srcitem{display:flex;gap:8px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--border);flex-wrap:wrap}
@@ -226,6 +243,8 @@ main{flex:1;min-width:0}
 .srcitem .info{flex:1;min-width:170px}
 .srcitem .info b{display:block}
 .srcitem .info span{color:var(--dim);font-size:.8rem;word-break:break-all}
+.srcitem .info .rssline{display:block;color:var(--ok);font-weight:600}
+.srcitem .info .rssline .rssurl{direction:ltr;unicode-bidi:embed;font-weight:400}
 .tag{font-size:.72rem;border:1px solid var(--border);background:var(--surface-alt);border-radius:999px;padding:0 8px;font-weight:600}
 .tag.off{color:var(--accent);border-color:var(--accent)}
 .kwgroup{border-top:1px solid var(--border);padding:11px 0 4px}
@@ -574,6 +593,8 @@ if(!Array.isArray(notifSugg.read))notifSugg.read=[];
 if(!Array.isArray(notifSugg.dismissed))notifSugg.dismissed=[];
 let filters={};                                   // slug -> {source,time,kw}
 let editingSourceId=null;
+let sourceDraft=null,skipDraftCapture=false;      // unsaved add/edit-source form, kept across the 30s re-render
+let rssDiscover={busy:false,msg:"",feeds:[],picked:""}; // «اكتشاف RSS» tool state
 const isAdmin=()=>!!auth&&sessionUntil>Date.now();
 
 /* ================= helpers ================= */
@@ -819,6 +840,12 @@ async function fetchFeed(url,override,opts){
     catch(e){attempts.push({label:(opts.label||"الخلاصة")+" عبر "+relays[0].id+" (إعادة محاولة)",
       reason:fetchErrorReason(e)})}
   }
+  if(!arts&&opts.fallbackSiteUrl){
+    // the site link itself as fallback: re-discover its feed from the
+    // homepage (cached briefly) and fetch that before news search
+    const found=await discoverFeedCached(opts.fallbackSiteUrl);
+    if(found&&found!==url)arts=await tryRelays(found,"رابط الموقع");
+  }
   if(!arts&&opts.fallbackUrl)arts=await tryRelays(opts.fallbackUrl,"بحث الأخبار");
   if(arts)return arts;
   const err=new Error("تعذر الجلب");
@@ -864,6 +891,86 @@ async function discoverFeed(url){
   }
   return null;
 }
+const fallbackFeedCache=new Map(); // site url -> {feed,at}
+async function discoverFeedCached(url){
+  const hit=fallbackFeedCache.get(url);
+  if(hit&&Date.now()-hit.at<10*60e3)return hit.feed;
+  const feed=await discoverFeed(url).catch(()=>null);
+  fallbackFeedCache.set(url,{feed,at:Date.now()});
+  return feed;
+}
+function normalizeUrlInput(v){
+  v=String(v||"").trim();
+  if(!v)return"";
+  return /^https?:\/\//i.test(v)?v:"https://"+v;
+}
+/* «اكتشاف RSS» tool: turn a site link into its RSS feed(s) inside the
+   app — declared <link rel="alternate"> feeds from the homepage, plus
+   the common paths (/rss, /feed, /rss.xml, …) verified by actually
+   fetching each candidate and checking it parses as a feed. */
+async function homepageFeeds(url){
+  for(const relay of relayOrder().filter(r=>!r.json)){
+    try{
+      const res=await fetchWithTimeout(relay.make(url),8000);
+      if(!res.ok)continue;
+      const html=(await res.text()).slice(0,400000);
+      if(/<(rss|feed)[\s>]/.test(html))return[{url,via:"الرابط نفسه خلاصة RSS"}];
+      const out=[],seen=new Set();
+      (html.match(/<link[^>]+>/gi)||[]).forEach(tag=>{
+        if(!/application\/(rss|atom)\+xml/i.test(tag))return;
+        const href=(tag.match(/href="([^"]+)"/i)||tag.match(/href='([^']+)'/i)||[])[1];
+        if(!href)return;
+        let abs;try{abs=new URL(decodeEnt(href),url).toString()}catch(e){return}
+        if(seen.has(abs))return;seen.add(abs);
+        const title=(tag.match(/title="([^"]+)"/i)||tag.match(/title='([^']+)'/i)||[])[1];
+        out.push({url:abs,title:title?decodeEnt(title):"",via:"مُعلنة في صفحة الموقع"});
+      });
+      return out;
+    }catch(e){/* try next relay */}
+  }
+  return[];
+}
+async function probeFeed(url){
+  for(const relay of relayOrder()){
+    try{
+      const res=await fetchWithTimeout(relay.make(url),8000);
+      if(!res.ok)continue;
+      if(relay.json){
+        const data=await res.json();
+        if(data&&data.status==="ok"&&Array.isArray(data.items)&&data.items.length)
+          return{url,count:data.items.length,
+            title:(data.feed&&data.feed.title)||"",via:"مسار شائع تم التحقق منه"};
+        continue;
+      }
+      const text=(await res.text()).slice(0,400000);
+      if(/<(rss|feed)[\s>]/.test(text)&&/<(item|entry)[\s>]/.test(text)){
+        const count=(text.match(/<(item|entry)[\s>]/g)||[]).length;
+        const title=decodeEnt((text.match(/<channel>[\s\S]*?<title>(?:<!\[CDATA\[)?([^<\]]+)/i)
+          ||text.match(/<feed[\s>][\s\S]*?<title[^>]*>([^<]+)/i)||[])[1]||"");
+        return{url,count,title,via:"مسار شائع تم التحقق منه"};
+      }
+    }catch(e){/* try next relay */}
+  }
+  return null;
+}
+async function discoverFeeds(siteUrl){
+  const url=normalizeUrlInput(siteUrl);
+  if(!domainOf(url))throw new Error("رابط الموقع غير صحيح");
+  const byUrl=new Map();
+  const add=f=>{if(f&&f.url&&!byUrl.has(f.url))byUrl.set(f.url,f)};
+  if(isSabaDomain(domainOf(url)))
+    return[{url:SABA_FEED,title:"وكالة سبأ",via:"خلاصة سبأ الرسمية"}];
+  if(looksLikeFeed(url)){add({url,via:"الرابط نفسه خلاصة RSS"});return[...byUrl.values()]}
+  (await homepageFeeds(url)).forEach(add);
+  const u=new URL(url);
+  const paths=["/rss","/feed","/rss.xml","/feed.xml","/rss.php","/atom.xml","/feed/","/rss/"];
+  const base=u.pathname.replace(/\/+$/,"");
+  if(base&&base!=="/")paths.push(base+"/feed",base+"/rss");
+  const candidates=[...new Set(paths.map(p=>u.origin+p))]
+    .filter(c=>!byUrl.has(c)&&c!==url);
+  (await Promise.all(candidates.map(probeFeed))).forEach(add);
+  return[...byUrl.values()];
+}
 
 /* ================= jobs / windows data ================= */
 function enabledSources(win){return cfg.sources.filter(s=>s.enabled&&(!win||s.window===win))}
@@ -873,16 +980,29 @@ function buildJobs(){
   CAT_DEFS.forEach(c=>jobs.push({bucket:"cat:"+c.slug,url:gnews(c.feed)}));
   enabledSources().forEach(s=>{
     if(isSabaSource(s)){
-      // official feed first (via the relays in their fixed order, with
-      // a longer timeout), news search about sabanew.net as last resort;
-      // applies even to a Saba source added earlier with saba.ye
-      jobs.push({bucket:"src:"+s.id,url:SABA_FEED,saba:true,
+      // the admin's own RSS for Saba first when set, else the official
+      // feed (via the relays in their fixed order, with a longer
+      // timeout); the site link (official feed) and then news search
+      // about sabanew.net are the fallbacks — applies even to a Saba
+      // source added earlier with saba.ye
+      jobs.push({bucket:"src:"+s.id,url:s.feedUrl||SABA_FEED,saba:true,
+        label:s.feedUrl&&s.feedUrl!==SABA_FEED?"خلاصة RSS":"خلاصة سبأ الرسمية",
+        fallbackSiteUrl:s.url,
         fallbackUrl:gnews({type:"search",q:"site:sabanew.net when:7d"}),
         override:{name:s.name,domain:"sabanew.net"}});
       return;
     }
+    if(s.feedUrl){
+      // RSS directly (more accurate and faster); if it fails, the site
+      // link is the fallback, then news search by the site's domain
+      jobs.push({bucket:"src:"+s.id,url:s.feedUrl,label:"خلاصة RSS",
+        fallbackSiteUrl:s.url,
+        fallbackUrl:gnews({type:"search",q:"site:"+s.domain+" when:7d"}),
+        override:{name:s.name,domain:s.domain}});
+      return;
+    }
     jobs.push({bucket:"src:"+s.id,
-      url:s.feedUrl||gnews({type:"search",q:"site:"+s.domain+" when:7d"}),
+      url:gnews({type:"search",q:"site:"+s.domain+" when:7d"}),
       override:{name:s.name,domain:s.domain}});
   });
   ["arab_intl","agencies","org_intl"].forEach(scope=>{
@@ -1102,8 +1222,12 @@ async function refresh(manual){
       try{
         const arts=await fetchFeed(job.url,job.override,job.saba
           ?{timeout:16000,relays:RELAYS,retryDelay:4000,
-            fallbackUrl:job.fallbackUrl,label:"خلاصة سبأ الرسمية"}
-          :undefined);
+            fallbackUrl:job.fallbackUrl,fallbackSiteUrl:job.fallbackSiteUrl,
+            label:job.label||"خلاصة سبأ الرسمية"}
+          :(job.fallbackUrl||job.fallbackSiteUrl)
+            ?{fallbackUrl:job.fallbackUrl,fallbackSiteUrl:job.fallbackSiteUrl,
+              label:job.label}
+            :undefined);
         buckets[job.bucket]=arts;delete bucketErr[job.bucket];okCount++;
       }catch(e){
         bucketErr[job.bucket]=job.saba?detailedFetchError(e)
@@ -1367,9 +1491,17 @@ function resolveSel(){
   }
   return s;
 }
+function captureSourceDraft(){
+  if(skipDraftCapture){skipDraftCapture=false;return}
+  const f=$("#sourceForm");if(!f)return;
+  const fd=new FormData(f);
+  sourceDraft={key:f.dataset.draftKey||"new",name:fd.get("name")||"",url:fd.get("url")||"",
+    rssUrl:fd.get("rssUrl")||"",window:fd.get("window")||"",kind:fd.get("kind")||"",
+    region:fd.get("region")||""};
+}
 function renderMain(){
   const main=$("#main");
-  if(view==="settings"){main.innerHTML=settingsHtml();bindSettings();return}
+  if(view==="settings"){captureSourceDraft();main.innerHTML=settingsHtml();bindSettings();return}
   if(view==="favorites"){
     const favs=Object.values(favorites).sort((a,b)=>(b.ts||0)-(a.ts||0));
     main.innerHTML='<div class="viewhead"><h2>★ المفضلة</h2><span class="dim">'+favs.length
@@ -1410,6 +1542,40 @@ function renderAll(scrollTop=true){
 }
 
 /* ================= settings ================= */
+function rssResultHtml(){
+  const d=rssDiscover;
+  if(!d.busy&&!d.msg&&!d.feeds.length)return"";
+  let h=d.msg?'<p class="rssmsg">'+d.msg+"</p>":"";
+  if(d.feeds.length){
+    h+='<ul class="rsslist">'+d.feeds.map(f=>
+      '<li class="rssitem'+(d.picked===f.url?" picked":"")+'"><div class="info">'
+      +"<b>"+esc(f.title||"خلاصة RSS")+' <span class="via">· '+esc(f.via)
+      +(f.count?" · "+f.count+" خبراً":"")+"</span></b>"
+      +'<span class="rssurl">'+esc(f.url)+"</span></div>"
+      +(d.picked===f.url
+        ?'<span class="tag" style="color:var(--ok)">✓ في حقل RSS</span>'
+        :'<button class="btn small accent" type="button" data-rss-pick="'+esc(f.url)+'">اختيار</button>')
+      +"</li>").join("")+"</ul>";
+  }
+  return h;
+}
+function renderRssResult(){
+  const box=$("#rssDiscoverResult");if(box)box.innerHTML=rssResultHtml();
+  const btn=$("#discoverRssBtn");
+  if(btn){btn.disabled=rssDiscover.busy;
+    btn.textContent=rssDiscover.busy?"جارٍ البحث…":"🔎 اكتشاف RSS"}
+  bindRssPick();
+}
+function bindRssPick(){
+  document.querySelectorAll("[data-rss-pick]").forEach(b=>b.addEventListener("click",()=>{
+    rssDiscover.picked=b.dataset.rssPick;
+    const input=document.querySelector('#sourceForm [name="rssUrl"]');
+    if(input)input.value=rssDiscover.picked;
+    rssDiscover.msg="عُبّئ حقل <b>RSS</b> بالخلاصة المختارة، وسيُحفظ مع المصدر عند الضغط على "
+      +(editingSourceId?"«حفظ التعديل»":"«إضافة المصدر»")+".";
+    captureSourceDraft();renderRssResult();
+  }));
+}
 function settingsHtml(){
   const winOptions=WINDOW_DEFS.map(w=>'<option value="'+w.slug+'">'+esc(w.name)+"</option>").join("");
   let h='<div class="viewhead"><h2>⚙ إعدادات المدير</h2><span class="dim">التغيير للمدير فقط، ويُحفظ على هذا الجهاز</span>'
@@ -1418,19 +1584,29 @@ function settingsHtml(){
 
   // add / edit source
   const ed=editingSourceId?cfg.sources.find(s=>s.id===editingSourceId):null;
+  const draft=sourceDraft&&sourceDraft.key===(ed?ed.id:"new")?sourceDraft:null;
+  const fv=(field,fallback)=>esc(draft?draft[field]:(fallback||""));
+  const selWin=draft?draft.window:(ed?ed.window:"");
+  const selKind=draft?draft.kind:(ed?ed.kind:"media");
+  const selRegion=draft?draft.region:(ed?ed.region:"local");
   h+='<section class="setcard" id="addSourceCard"><h3>'+(ed?"تعديل مصدر: "+esc(ed.name):"إضافة مصدر بالاسم والرابط")+"</h3>"
-    +'<p class="hint">اكتب اسم المصدر ورابط موقعه أو رابط خلاصة RSS، واختر نافذته. سيكتشف التطبيق خلاصة الأخبار تلقائياً، وإن تعذر سيجلب أخباره عبر بحث الأخبار باسم موقعه.</p>'
-    +'<form id="sourceForm"><div class="formgrid">'
-    +'<label class="field">اسم المصدر<input name="name" required minlength="2" maxlength="80" placeholder="مثال: صحيفة الثورة" value="'+(ed?esc(ed.name):"")+'"></label>'
-    +'<label class="field">الرابط<input name="url" required dir="ltr" style="text-align:left" placeholder="https://example.com" value="'+(ed?esc(ed.url):"")+'"></label>'
+    +'<p class="hint">اكتب اسم المصدر ورابط موقعه، ثم اضغط «اكتشاف RSS» فيبحث التطبيق داخل الموقع عن خلاصته ويعبّئ حقل RSS بها، أو الصق رابط RSS بنفسك (اختياري). عند جلب الأخبار يُستخدم RSS مباشرة لأنه أدق وأسرع، وإن فشل يبقى رابط الموقع بديلاً.</p>'
+    +'<form id="sourceForm" data-draft-key="'+(ed?ed.id:"new")+'"><div class="formgrid">'
+    +'<label class="field">اسم المصدر<input name="name" required minlength="2" maxlength="80" placeholder="مثال: صحيفة الثورة" value="'+fv("name",ed&&ed.name)+'"></label>'
+    +'<label class="field wide">رابط الموقع<span class="urlwithbtn">'
+    +'<input name="url" required dir="ltr" style="text-align:left" placeholder="https://example.com" value="'+fv("url",ed&&ed.url)+'">'
+    +'<button class="btn primary" type="button" id="discoverRssBtn"'+(rssDiscover.busy?" disabled":"")+">"
+    +(rssDiscover.busy?"جارٍ البحث…":"🔎 اكتشاف RSS")+"</button></span></label>"
+    +'<label class="field wide">رابط RSS (اختياري)<input name="rssUrl" dir="ltr" style="text-align:left" placeholder="https://example.com/feed" value="'+fv("rssUrl",ed&&ed.feedUrl)+'"></label>'
     +'<label class="field">النافذة<select name="window">'+WINDOW_DEFS.map(w=>
-        '<option value="'+w.slug+'"'+(ed&&ed.window===w.slug?" selected":"")+">"+esc(w.name)+"</option>").join("")+"</select></label>"
+        '<option value="'+w.slug+'"'+(selWin===w.slug?" selected":"")+">"+esc(w.name)+"</option>").join("")+"</select></label>"
     +'<label class="field">النوع<select name="kind">'
-    +'<option value="media"'+(ed&&ed.kind==="media"?" selected":"")+">وسيلة إعلام</option>"
-    +'<option value="agency"'+(ed&&ed.kind==="agency"?" selected":"")+">وكالة رسمية</option></select></label>"
+    +'<option value="media"'+(selKind==="media"?" selected":"")+">وسيلة إعلام</option>"
+    +'<option value="agency"'+(selKind==="agency"?" selected":"")+">وكالة رسمية</option></select></label>"
     +'<label class="field">النطاق<select name="region">'
-    +["local","arab","foreign"].map(r=>'<option value="'+r+'"'+(ed&&ed.region===r?" selected":"")+">"+REGION_LABEL[r]+"</option>").join("")
+    +["local","arab","foreign"].map(r=>'<option value="'+r+'"'+(selRegion===r?" selected":"")+">"+REGION_LABEL[r]+"</option>").join("")
     +"</select></label></div>"
+    +'<div class="rssresult" id="rssDiscoverResult" aria-live="polite">'+rssResultHtml()+"</div>"
     +'<div class="formrow"><button class="btn accent" type="submit" id="sourceSubmit">'+(ed?"حفظ التعديل":"إضافة المصدر")+"</button>"
     +(ed?'<button class="btn" type="button" id="cancelEdit">إلغاء التعديل</button>':"")
     +'<span class="dim" id="sourceMsg" style="color:var(--dim);font-size:.88rem"></span></div></form></section>';
@@ -1443,11 +1619,15 @@ function settingsHtml(){
     const list=cfg.sources.filter(s=>s.window===w.slug);
     if(!list.length)return;
     h+='<div class="sugggroup"><h4>'+esc(w.name)+" ("+list.length+')</h4><ul class="srclist">'
-      +list.map(s=>'<li class="srcitem"><div class="info"><b>'+esc(s.name)+"</b><span>"+esc(s.url)+"</span></div>"
+      +list.map(s=>'<li class="srcitem"><div class="info"><b>'+esc(s.name)+"</b><span>"+esc(s.url)+"</span>"
+        +(s.feedUrl?'<span class="rssline">RSS: <span class="rssurl">'+esc(s.feedUrl)+"</span></span>":"")
+        +"</div>"
         +'<span class="tag">'+esc(KIND_LABEL[s.kind])+"</span><span class=\"tag\">"+esc(REGION_LABEL[s.region])+"</span>"
+        +(s.feedUrl?'<span class="tag" style="color:var(--ok)">RSS</span>':"")
         +(s.enabled?"":'<span class="tag off">موقوف</span>')
         +'<label class="switch"><input type="checkbox" data-src-toggle="'+s.id+'"'+(s.enabled?" checked":"")+"> مفعّل</label>"
         +'<button class="btn small" data-src-edit="'+s.id+'">تعديل</button>'
+        +(s.feedUrl?'<button class="btn small danger" data-src-rss-del="'+s.id+'">حذف RSS</button>':"")
         +'<button class="btn small danger" data-src-del="'+s.id+'">حذف</button></li>').join("")
       +"</ul></div>";
   });
@@ -1513,13 +1693,21 @@ function settingsHtml(){
   return h;
 }
 function saveCfg(){save("cfg",cfg)}
+function validRssUrl(v){
+  const rss=normalizeUrlInput(v);
+  if(!rss)return null;
+  if(!domainOf(rss))throw new Error("رابط RSS غير صحيح");
+  return rss;
+}
 async function addSource(data){
-  const url=/^https?:\/\//i.test(data.url.trim())?data.url.trim():"https://"+data.url.trim();
+  const url=normalizeUrlInput(data.url);
   const domain=domainOf(url);
-  if(!domain)throw new Error("الرابط غير صحيح");
+  if(!domain)throw new Error("رابط الموقع غير صحيح");
   if(cfg.sources.some(s=>s.window===data.window&&sameSourceDomain(s.domain,domain)))
     throw new Error("هذا المصدر مضاف أصلاً إلى هذه النافذة");
-  const feedUrl=await discoverFeed(url);
+  // the admin's RSS (typed or picked from «اكتشاف RSS») is saved with
+  // the source as feedUrl; without one, fall back to auto-discovery
+  const feedUrl=validRssUrl(data.rssUrl)||await discoverFeed(url);
   const src={id:uid(),name:data.name.trim(),url,domain,feedUrl:feedUrl||null,
     kind:data.kind,region:data.region,window:data.window,enabled:true};
   cfg.sources.push(src);saveCfg();
@@ -1527,36 +1715,92 @@ async function addSource(data){
 }
 function bindSettings(){
   $("#logoutBtn").addEventListener("click",logout);
+  bindRssPick();
+  $("#discoverRssBtn").addEventListener("click",async()=>{
+    const urlInput=document.querySelector('#sourceForm [name="url"]');
+    const siteUrl=(urlInput?urlInput.value:"").trim();
+    if(!siteUrl){
+      rssDiscover={busy:false,feeds:[],picked:"",
+        msg:"اكتب <b>رابط الموقع</b> أولاً، ثم اضغط «اكتشاف RSS»."};
+      renderRssResult();if(urlInput)urlInput.focus();return;
+    }
+    rssDiscover={busy:true,feeds:[],picked:"",
+      msg:"جارٍ البحث عن خلاصة RSS في الموقع: قراءة وسوم الخلاصات في صفحته وتجربة المسارات الشائعة مثل ‎/rss و‎/feed و‎/rss.xml…"};
+    captureSourceDraft();renderRssResult();
+    try{
+      const feeds=await discoverFeeds(siteUrl);
+      rssDiscover.busy=false;rssDiscover.feeds=feeds;
+      if(feeds.length===1){
+        rssDiscover.picked=feeds[0].url;
+        const rssInput=document.querySelector('#sourceForm [name="rssUrl"]');
+        if(rssInput)rssInput.value=feeds[0].url;
+        rssDiscover.msg="وُجدت خلاصة RSS واحدة، وعُبّئ حقل <b>RSS</b> بها تلقائياً. "
+          +"ستُحفظ مع المصدر عند الضغط على "
+          +(editingSourceId?"«حفظ التعديل»":"«إضافة المصدر»")+".";
+      }else if(feeds.length>1){
+        rssDiscover.msg="وُجدت <b>"+feeds.length+" خلاصات RSS</b> — اختر واحدة منها فيُعبّأ حقل RSS بها:";
+      }else{
+        rssDiscover.msg="لم يُعثر على خلاصة RSS لهذا الموقع، لا في وسوم صفحته ولا في المسارات الشائعة. "
+          +"يمكنك لصق رابط RSS بنفسك إن عرفته، أو ترك الحقل فارغاً وسيُجلب جديد المصدر عبر رابط موقعه وبحث الأخبار.";
+      }
+    }catch(err){
+      rssDiscover.busy=false;rssDiscover.feeds=[];
+      rssDiscover.msg="تعذر اكتشاف RSS الآن ("+esc(err.message)+"). تأكد من رابط الموقع وحاول من جديد، "
+        +"أو الصق رابط RSS بنفسك في حقل RSS.";
+    }
+    captureSourceDraft();renderRssResult();
+  });
   $("#sourceForm").addEventListener("submit",async e=>{
     e.preventDefault();
     const fd=new FormData(e.target);
-    const data={name:fd.get("name"),url:fd.get("url"),window:fd.get("window"),
-      kind:fd.get("kind"),region:fd.get("region")};
+    const data={name:fd.get("name"),url:fd.get("url"),rssUrl:fd.get("rssUrl"),
+      window:fd.get("window"),kind:fd.get("kind"),region:fd.get("region")};
     const btn=$("#sourceSubmit"),msg=$("#sourceMsg");
-    btn.disabled=true;msg.textContent="جارٍ اكتشاف خلاصة أخبار المصدر…";
+    btn.disabled=true;
+    msg.textContent=(data.rssUrl||"").trim()?"جارٍ حفظ المصدر مع رابط RSS…"
+      :"جارٍ اكتشاف خلاصة أخبار المصدر…";
     try{
       if(editingSourceId){
         const s=cfg.sources.find(x=>x.id===editingSourceId);
-        const url=/^https?:\/\//i.test(data.url.trim())?data.url.trim():"https://"+data.url.trim();
+        const url=normalizeUrlInput(data.url);
+        if(!domainOf(url))throw new Error("رابط الموقع غير صحيح");
+        // an emptied RSS field deletes the saved RSS on purpose, so no
+        // auto-discovery here; the site link stays as the fallback
         Object.assign(s,{name:data.name.trim(),url,domain:domainOf(url),window:data.window,
-          kind:data.kind,region:data.region,feedUrl:(await discoverFeed(url))||null});
-        saveCfg();editingSourceId=null;toast("حُفظ تعديل المصدر");
+          kind:data.kind,region:data.region,feedUrl:validRssUrl(data.rssUrl)});
+        delete s.rssUrl;
+        saveCfg();editingSourceId=null;
+        toast(s.feedUrl?"حُفظ تعديل المصدر مع رابط RSS":"حُفظ تعديل المصدر بدون RSS");
       }else{
         const src=await addSource(data);
-        toast(src.feedUrl?"أُضيف المصدر واكتُشفت خلاصة أخباره":"أُضيف المصدر، وستُجلب أخباره عبر بحث الأخبار");
+        toast(src.feedUrl?"أُضيف المصدر وحُفظ رابط RSS معه":"أُضيف المصدر، وستُجلب أخباره عبر رابط موقعه وبحث الأخبار");
       }
+      sourceDraft=null;skipDraftCapture=true;
+      rssDiscover={busy:false,msg:"",feeds:[],picked:""};
       renderAll(false);refresh(false);
     }catch(err){msg.textContent=err.message;btn.disabled=false}
   });
   const ce=$("#cancelEdit");
-  if(ce)ce.addEventListener("click",()=>{editingSourceId=null;renderAll(false)});
+  if(ce)ce.addEventListener("click",()=>{editingSourceId=null;
+    rssDiscover={busy:false,msg:"",feeds:[],picked:""};renderAll(false)});
   document.querySelectorAll("[data-src-toggle]").forEach(cb=>cb.addEventListener("change",()=>{
     const s=cfg.sources.find(x=>x.id===cb.dataset.srcToggle);
     if(s){s.enabled=cb.checked;saveCfg();renderAll(false);if(cb.checked)refresh(false)}
   }));
   document.querySelectorAll("[data-src-edit]").forEach(b=>b.addEventListener("click",()=>{
-    editingSourceId=b.dataset.srcEdit;renderAll(false);
+    editingSourceId=b.dataset.srcEdit;
+    rssDiscover={busy:false,msg:"",feeds:[],picked:""};
+    renderAll(false);
     $("#addSourceCard").scrollIntoView({behavior:"smooth"});
+  }));
+  document.querySelectorAll("[data-src-rss-del]").forEach(b=>b.addEventListener("click",()=>{
+    const s=cfg.sources.find(x=>x.id===b.dataset.srcRssDel);
+    if(!s)return;
+    askConfirm("حذف رابط RSS",
+      "سيُحذف رابط RSS من «"+s.name+"» ويبقى المصدر نفسه، ويُجلب جديده عبر رابط موقعه وبحث الأخبار. متابعة؟",()=>{
+        s.feedUrl=null;delete s.rssUrl;saveCfg();renderAll(false);refresh(false);
+        toast("حُذف رابط RSS من «"+s.name+"»");
+      });
   }));
   document.querySelectorAll("[data-src-del]").forEach(b=>b.addEventListener("click",()=>{
     const s=cfg.sources.find(x=>x.id===b.dataset.srcDel);
@@ -1659,7 +1903,9 @@ function parseAny(text){
   }
   const data=JSON.parse(text);
   if(data.app!=="news-radar-config")throw new Error("هذا ليس ملف إعدادات رادار الأخبار");
-  data.sources=(data.sources||[]).map(s=>({...s,id:s.id||uid(),domain:s.domain||domainOf(s.url)}));
+  data.sources=(data.sources||[]).map(s=>{const o={...s,id:s.id||uid(),
+    domain:s.domain||domainOf(s.url),feedUrl:s.feedUrl||s.rssUrl||null};
+    delete o.rssUrl;return o});
   data.keywords=(data.keywords||[]).map(k=>({...k,id:k.id||uid()}));
   return data;
 }
