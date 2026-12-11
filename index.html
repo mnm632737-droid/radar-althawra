@@ -61,6 +61,10 @@ a{color:inherit}
 .tbtn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .tbtn.primary:hover{filter:brightness(1.12)}
 .tbtn[disabled]{opacity:.65;cursor:wait}
+.bellbtn{position:relative;padding-inline:11px;font-size:1rem;line-height:1}
+.notifbadge{position:absolute;top:-7px;inset-inline-end:-5px;background:var(--accent);color:#fff;
+  border:2px solid var(--ink);border-radius:999px;font-size:.68rem;font-weight:700;
+  min-width:20px;height:20px;line-height:16px;padding:0 4px;text-align:center}
 .statusline{max-width:1440px;margin:0 auto;padding:0 12px 5px;font-size:.8rem;color:#b9c6d6;
   display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .statusline .fetching{color:#f0a832;font-weight:600}
@@ -177,11 +181,31 @@ main{flex:1;min-width:0}
 .errnote{margin:0 16px 12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;
   border-radius:10px;padding:8px 12px;font-size:.87rem}
 [data-theme="dark"] .errnote{background:#2a1215;border-color:#5b2129;color:#fca5a5}
-.banner{background:var(--surface);border:2px solid var(--warn);border-radius:var(--radius);
-  padding:13px 16px;margin-bottom:14px;box-shadow:var(--shadow)}
-.banner h2{margin:0 0 6px;font-size:1.08rem}
-.banner ul{margin:6px 0;padding-inline-start:18px;color:var(--dim);font-size:.92rem}
-.banner .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+/* ===== notifications panel ===== */
+.notif-modal{max-width:680px;max-height:calc(100dvh - 36px);display:flex;flex-direction:column;margin-top:0}
+.notif-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.notif-head h2{margin:0}
+.notif-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.notif-summary{color:var(--dim);font-size:.88rem;margin:0}
+.notif-body{overflow:auto;margin-top:8px;padding-inline-end:2px}
+.notif-body h3{position:sticky;top:0;background:var(--surface);margin:0;padding:10px 2px 7px;
+  font-size:1rem;z-index:1;border-bottom:1px solid var(--border)}
+.notif-empty{color:var(--dim);font-size:.92rem;padding:12px 2px;margin:0;line-height:1.7}
+.notif-item{display:flex;gap:10px;align-items:flex-start;padding:11px 8px;border-bottom:1px solid var(--border)}
+.notif-item:last-child{border-bottom:0}
+.notif-item.unread{background:var(--surface-alt);border-radius:10px}
+.notif-item.read{opacity:.72}
+.notif-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none;margin-top:8px}
+.notif-dot.off{background:transparent}
+.notif-info{flex:1;min-width:190px}
+.notif-info b{display:block;line-height:1.55}
+.notif-info .meta{color:var(--dim);font-size:.81rem;display:flex;gap:7px;flex-wrap:wrap;margin-top:3px;align-items:center}
+.notif-info .meta .src{font-weight:700;color:var(--text)}
+.notif-info .url{color:var(--dim);font-size:.78rem;word-break:break-all;display:block}
+.notif-acts{display:flex;gap:6px;flex-wrap:wrap;flex:none}
+.notif-lock{background:var(--surface-alt);border:1px solid var(--border);border-radius:11px;
+  padding:12px 14px;margin:10px 0 4px;color:var(--dim);font-size:.92rem;line-height:1.7}
+.notif-lock .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
 .viewhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 2px 12px}
 .viewhead h2{margin:0;font-size:1.3rem}
 .viewhead .dim{color:var(--dim);font-size:.9rem}
@@ -270,7 +294,12 @@ footer{max-width:1440px;margin:0 auto;padding:0 14px 26px;color:var(--dim);font-
 }
 @media (max-width:430px){
   .brand .brandname{display:none}
-  .tbtn{padding:5px 9px}
+  .topbar{gap:6px;padding-inline:8px}
+  .logo{height:30px}
+  .tbtn{padding:5px 8px;font-size:.84rem}
+  .bellbtn{padding-inline:9px}
+  .notif-item{flex-wrap:wrap}
+  .notif-acts{margin-inline-start:19px}
 }
 </style>
 </head>
@@ -283,6 +312,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 14px 26px;color:var(--dim);font-
     <div class="brand"><span class="livedot" aria-hidden="true"></span><span class="brandname">رادار الأخبار</span></div>
     <div class="spacer"></div>
     <button class="tbtn primary" id="refreshBtn">⟳ تحديث</button>
+    <button class="tbtn bellbtn" id="notifBtn" type="button" aria-haspopup="dialog" aria-label="الإشعارات" title="الإشعارات">🔔<span class="notifbadge" id="notifBadge" hidden>0</span></button>
     <button class="tbtn" id="settingsBtn">⚙ الإعدادات</button>
   </div>
   <div class="statusline" id="statusLine"></div>
@@ -311,7 +341,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 14px 26px;color:var(--dim);font-
   <main id="main"></main>
 </div>
 
-<footer>رادار الأخبار — صحيفة الثورة · تُحفظ المصادر والكلمات والمفضلة والأخبار على هذا الجهاز فقط، وتُجلب العناوين لحظياً عند الفتح وكل 90 ثانية.</footer>
+<footer>رادار الأخبار — صحيفة الثورة · تُحفظ المصادر والكلمات والمفضلة والأخبار والإشعارات على هذا الجهاز فقط، وتُجلب العناوين لحظياً عند الفتح وكل 90 ثانية، ويصلك جديدها في جرس الإشعارات 🔔.</footer>
 
 <!-- login modal -->
 <div class="modalback" id="loginBack" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
@@ -381,6 +411,23 @@ footer{max-width:1440px;margin:0 auto;padding:0 14px 26px;color:var(--dim);font-
       <button class="btn accent" type="button" id="installNowBtn" style="display:none">فتح نافذة التثبيت الآن</button>
       <button class="btn" type="button" data-close="installBack">إغلاق</button>
     </div>
+  </div>
+</div>
+
+<!-- notifications panel -->
+<div class="modalback" id="notifBack" role="dialog" aria-modal="true" aria-labelledby="notifTitle">
+  <div class="modal notif-modal">
+    <div class="notif-head">
+      <h2 id="notifTitle">🔔 الإشعارات</h2>
+      <span class="spacer"></span>
+      <button class="btn small" type="button" data-close="notifBack">إغلاق</button>
+    </div>
+    <p class="notif-summary" id="notifSummary"></p>
+    <div class="notif-actions">
+      <button class="btn small primary" type="button" id="notifReadAll">تعليم الكل كمقروء</button>
+      <button class="btn small danger" type="button" id="notifClear">مسح الإشعارات</button>
+    </div>
+    <div class="notif-body" id="notifBody"></div>
   </div>
 </div>
 
@@ -519,7 +566,12 @@ let tab=load("tab","radar");
 let sel={radar:load("selRadar","auto"),cats:load("selCats","auto")};
 let view="home";                                  // home | favorites | search | settings
 let searchTerm="",searchResults=null,searchBusy=false;
-let fetching=false,countdown=POLL_SECONDS,newBanner=null;
+let fetching=false,countdown=POLL_SECONDS;
+let notifications=load("notifications",[]);       // news notifications, newest first
+let notifiedIds=new Set(load("notifiedIds",[]));  // article ids already notified (even after clearing)
+let notifSugg=load("notifSugg",{read:[],dismissed:[]});
+if(!Array.isArray(notifSugg.read))notifSugg.read=[];
+if(!Array.isArray(notifSugg.dismissed))notifSugg.dismissed=[];
 let filters={};                                   // slug -> {source,time,kw}
 let editingSourceId=null;
 const isAdmin=()=>!!auth&&sessionUntil>Date.now();
@@ -803,6 +855,166 @@ function newCountFor(slug){return windowArticles(slug).filter(a=>!seenIds.has(a.
 function totalArticles(){const ids=new Set();
   Object.values(buckets).forEach(l=>l.forEach(a=>ids.add(a.id)));return ids.size}
 
+/* ================= notifications (bell 🔔) =================
+   Two kinds, one inbox: (1) new articles matching each keyword window's
+   keywords, added by every live refresh (on open and every 90 seconds);
+   (2) suggested sources the admin has not approved yet, approvable with
+   «إضافة» right from the notification (admin only). The log is kept on
+   this device; the badge counts unread news plus, for the admin, unread
+   pending suggestions. */
+function suggKey(win,s){return win+":"+domainOf(s.url)}
+function pendingSuggestions(){
+  const out=[];
+  WINDOW_DEFS.forEach(w=>{
+    SUGGESTED_SOURCES[w.slug].forEach((s,i)=>{
+      const key=suggKey(w.slug,s);
+      const added=cfg.sources.some(x=>x.window===w.slug&&domainOf(x.url)===domainOf(s.url));
+      if(added||notifSugg.dismissed.includes(key))return;
+      out.push({win:w.slug,index:i,source:s,key,read:notifSugg.read.includes(key)});
+    });
+  });
+  return out;
+}
+function unreadNotifCount(){
+  const news=notifications.filter(n=>!n.read).length;
+  const sugg=isAdmin()?pendingSuggestions().filter(p=>!p.read).length:0;
+  return news+sugg;
+}
+function saveNotifications(){
+  notifications=notifications.slice(0,200);
+  save("notifications",notifications);
+  save("notifiedIds",[...notifiedIds].slice(-3000));
+  save("notifSugg",notifSugg);
+}
+function updateBell(){
+  const badge=$("#notifBadge"),btn=$("#notifBtn");
+  if(!badge||!btn)return;
+  const n=unreadNotifCount();
+  badge.hidden=n===0;
+  badge.textContent=n>99?"99+":String(n);
+  const label=n?"الإشعارات — "+n+" غير مقروء":"الإشعارات";
+  btn.setAttribute("aria-label",label);btn.title=label;
+}
+function renderNotifications(){
+  const body=$("#notifBody");
+  if(!body)return;
+  const scrollTop=body.scrollTop;
+  const pending=pendingSuggestions();
+  const unread=unreadNotifCount();
+  const unreadNews=notifications.filter(n=>!n.read).length;
+  $("#notifSummary").textContent=
+    (unread?unread+" إشعاراً غير مقروء":"لا إشعارات غير مقروءة")
+    +" · "+notifications.length+" خبراً في السجل"
+    +(isAdmin()?" · "+pending.length+" مصدراً مقترحاً بانتظار موافقتك":"");
+  $("#notifReadAll").disabled=unread===0;
+  $("#notifClear").disabled=notifications.length===0&&(!isAdmin()||pending.length===0);
+  let h="<h3>📰 أخبار جديدة مطابقة لكلمات النوافذ ("+notifications.length+")</h3>";
+  if(!notifications.length){
+    h+='<p class="notif-empty">لا إشعارات أخبار بعد. عند وصول أخبار جديدة مطابقة لكلمات كل نافذة '
+      +"في التحديث اللحظي (عند فتح التطبيق وكل 90 ثانية) ستظهر هنا بعنوانها ومصدرها ووقتها.</p>";
+  }else{
+    h+=notifications.map(n=>{
+      const when=n.ts?relTime(n.ts)+" · "+clock(n.ts):"وصل "+relTime(n.createdAt);
+      return '<div class="notif-item '+(n.read?"read":"unread")+'">'
+        +'<span class="notif-dot'+(n.read?" off":"")+'" aria-hidden="true"></span>'
+        +'<div class="notif-info"><b>'+esc(n.title)+"</b>"
+        +'<div class="meta">'+(n.read?"":'<span class="newtag">جديد</span>')
+        +'<span class="src">'+esc(n.source)+"</span><span>"+esc(when)+"</span>"
+        +(n.windows||[]).map(w=>'<span class="kwtag">'+esc(w)+"</span>").join("")
+        +(n.kws||[]).map(k=>'<span class="kwtag">'+esc(k)+"</span>").join("")
+        +"</div></div>"
+        +'<div class="notif-acts">'
+        +'<a class="btn small accent" href="'+esc(n.link)+'" target="_blank" rel="noopener" data-notif-open="'+esc(n.id)+'">فتح الخبر</a>'
+        +(n.read?"":'<button class="btn small" type="button" data-notif-read="'+esc(n.id)+'">تعليم كمقروء</button>')
+        +"</div></div>";
+    }).join("");
+  }
+  h+="<h3>📌 مصادر مقترحة بانتظار موافقة المدير"+(isAdmin()?" ("+pending.length+")":"")+"</h3>";
+  if(!isAdmin()){
+    h+='<div class="notif-lock">المصادر المقترحة والموافقة عليها للمدير فقط. '
+      +"سجّل دخول المدير لتظهر هنا المصادر المقترحة التي لم يُوافق عليها بعد، "
+      +'مع زر «إضافة» للموافقة على أي مصدر مباشرة من الإشعار.'
+      +'<div class="row"><button class="btn accent" type="button" id="notifLoginBtn">دخول المدير</button></div></div>';
+  }else if(!pending.length){
+    h+='<p class="notif-empty">لا مصادر مقترحة متبقية في الإشعارات؛ إما أُضيفت أو تم تجاهلها. '
+      +"القائمة الكاملة للمصادر المقترحة ما تزال موجودة في إعدادات المدير.</p>";
+  }else{
+    h+=pending.map(p=>{
+      const s=p.source;
+      return '<div class="notif-item '+(p.read?"read":"unread")+'">'
+        +'<span class="notif-dot'+(p.read?" off":"")+'" aria-hidden="true"></span>'
+        +'<div class="notif-info"><b>'+esc(s.name)+"</b>"
+        +'<span class="url">'+esc(s.url)+"</span>"
+        +'<div class="meta"><span class="kwtag">'+esc(WIN_NAME[p.win])+"</span>"
+        +'<span class="tag">'+esc(KIND_LABEL[s.kind])+"</span>"
+        +'<span class="tag">'+esc(REGION_LABEL[s.region])+"</span></div></div>"
+        +'<div class="notif-acts">'
+        +'<button class="btn small accent" type="button" data-notif-sugg-add="'+p.win+":"+p.index+'">إضافة</button>'
+        +'<button class="btn small" type="button" data-notif-sugg-dismiss="'+esc(p.key)+'">تجاهل</button>'
+        +"</div></div>";
+    }).join("");
+  }
+  body.innerHTML=h;
+  body.scrollTop=scrollTop;
+  const loginBtn=$("#notifLoginBtn");
+  if(loginBtn)loginBtn.addEventListener("click",()=>{closeModal("notifBack");openSettings()});
+  body.querySelectorAll("[data-notif-read]").forEach(b=>b.addEventListener("click",()=>{
+    const n=notifications.find(x=>x.id===b.dataset.notifRead);
+    if(n){n.read=true;saveNotifications();updateBell();renderNotifications()}
+  }));
+  body.querySelectorAll("[data-notif-open]").forEach(a=>a.addEventListener("click",()=>{
+    const n=notifications.find(x=>x.id===a.dataset.notifOpen);
+    if(!n)return;
+    n.read=true;readIds.add(n.articleId);seenIds.add(n.articleId);
+    saveNotifications();save("read",[...readIds].slice(-3000));save("seen",[...seenIds].slice(-3000));
+    updateBell();setTimeout(()=>renderAll(false),300);
+  }));
+  body.querySelectorAll("[data-notif-sugg-dismiss]").forEach(b=>b.addEventListener("click",()=>{
+    const key=b.dataset.notifSuggDismiss;
+    if(!notifSugg.dismissed.includes(key))notifSugg.dismissed.push(key);
+    notifSugg.read=notifSugg.read.filter(k=>k!==key);
+    saveNotifications();updateBell();renderNotifications();
+    toast("تم تجاهل هذا المصدر المقترح في الإشعارات");
+  }));
+  body.querySelectorAll("[data-notif-sugg-add]").forEach(b=>b.addEventListener("click",async()=>{
+    if(!isAdmin()){closeModal("notifBack");openSettings();return}
+    const[win,i]=b.dataset.notifSuggAdd.split(":");
+    const s=SUGGESTED_SOURCES[win][Number(i)];
+    b.disabled=true;b.textContent="جارٍ الإضافة…";
+    try{
+      await addSource({...s,window:win});
+      toast("أُضيف «"+s.name+"» إلى "+WIN_NAME[win]);
+      renderAll(false);refresh(false);
+    }catch(err){toast(err.message);b.disabled=false;b.textContent="إضافة"}
+  }));
+}
+function openNotifications(){
+  closeDrawer();renderNotifications();openModal("notifBack");
+}
+$("#notifBtn").addEventListener("click",openNotifications);
+$("#notifReadAll").addEventListener("click",()=>{
+  notifications.forEach(n=>{n.read=true});
+  if(isAdmin())pendingSuggestions().forEach(p=>{
+    if(!notifSugg.read.includes(p.key))notifSugg.read.push(p.key)});
+  saveNotifications();updateBell();renderNotifications();
+  toast("عُلّمت كل الإشعارات كمقروءة");
+});
+$("#notifClear").addEventListener("click",()=>{
+  askConfirm("مسح الإشعارات",
+    "سيُمسح سجل إشعارات الأخبار من هذا الجهاز"
+    +(isAdmin()?"، وتختفي المصادر المقترحة الحالية من الإشعارات (تبقى قائمتها في إعدادات المدير)":"")
+    +". متابعة؟",()=>{
+      notifications=[];
+      if(isAdmin()){
+        pendingSuggestions().forEach(p=>{
+          if(!notifSugg.dismissed.includes(p.key))notifSugg.dismissed.push(p.key)});
+        notifSugg.read=[];
+      }
+      saveNotifications();updateBell();renderNotifications();
+      toast("مُسحت الإشعارات");
+    });
+});
+
 /* ================= refresh ================= */
 async function refresh(manual){
   if(fetching)return;
@@ -828,17 +1040,44 @@ async function refresh(manual){
   await Promise.all([worker(),worker(),worker()]);
   save("buckets",buckets);save("bucketErr",bucketErr);
   if(okCount>0){lastUpdate=Date.now();save("lastUpdate",lastUpdate)}
-  // new keyword matches banner
-  const fresh=[];
-  ["arab_intl","agencies","org_intl"].forEach(sc=>
-    windowArticles(sc).forEach(a=>{if(!kwBefore.has(a.id)&&!seenIds.has(a.id))fresh.push(a)}));
-  const freshUniq=mergeArts([fresh]);
-  if(seenInit&&freshUniq.length)newBanner=freshUniq;
-  if(!seenInit){Object.values(buckets).flat().forEach(a=>seenIds.add(a.id));
-    seenInit=true;save("seenInit",true);save("seen",[...seenIds].slice(-3000))}
+  // new keyword matches -> bell notifications. kwBefore is what was cached
+  // before this refresh, so on open this is exactly what arrived since the
+  // app was last opened; every 90-second refresh adds only its own new
+  // matches. First ever fetch seeds silently instead of flooding the bell.
+  let freshCount=0;
+  if(seenInit){
+    const freshMap=new Map();
+    ["arab_intl","agencies","org_intl"].forEach(sc=>
+      windowArticles(sc).forEach(a=>{
+        if(kwBefore.has(a.id)||seenIds.has(a.id)||notifiedIds.has(a.id))return;
+        const ex=freshMap.get(a.id);
+        if(ex){
+          if(!ex.windows.includes(WIN_NAME[sc]))ex.windows.push(WIN_NAME[sc]);
+          (a.kws||[]).forEach(k=>{if(!ex.kws.includes(k))ex.kws.push(k)});
+        }else{
+          freshMap.set(a.id,{id:uid(),type:"news",articleId:a.id,title:a.title,
+            source:a.source,link:a.link,ts:a.ts||null,createdAt:Date.now(),
+            windows:[WIN_NAME[sc]],kws:[...(a.kws||[])],read:false});
+        }
+      }));
+    // newest 25 per refresh at most, so adding a keyword or importing a
+    // config does not flood the bell; the rest still show in their windows
+    const fresh=[...freshMap.values()]
+      .sort((x,y)=>(y.ts||y.createdAt)-(x.ts||x.createdAt)).slice(0,25);
+    fresh.forEach(n=>notifiedIds.add(n.articleId));
+    if(fresh.length){
+      notifications=[...fresh,...notifications];
+      freshCount=fresh.length;
+    }
+    saveNotifications();
+  }
+  if(!seenInit){Object.values(buckets).flat().forEach(a=>{seenIds.add(a.id);notifiedIds.add(a.id)});
+    seenInit=true;save("seenInit",true);save("seen",[...seenIds].slice(-3000));saveNotifications()}
   fetching=false;countdown=POLL_SECONDS;
   renderAll(false);
-  if(manual)toast(okCount?"حُدّثت الأخبار الآن":"تعذر التحديث الآن؛ تُعرض آخر أخبار محفوظة");
+  if(freshCount&&!document.hidden&&!$("#notifBack").classList.contains("open"))
+    toast("🔔 وصل "+freshCount+" خبر جديد مطابق لكلمات النوافذ — افتح جرس الإشعارات");
+  else if(manual)toast(okCount?"حُدّثت الأخبار الآن":"تعذر التحديث الآن؛ تُعرض آخر أخبار محفوظة");
 }
 setInterval(()=>{
   if(!autoOn||fetching||document.hidden)return;
@@ -875,6 +1114,7 @@ function renderStatus(){
   $("#tabRadar").classList.toggle("active",tab==="radar"&&view==="home");
   $("#tabCats").classList.toggle("active",tab==="cats"&&view==="home");
   $("#favBtn").textContent="★ المفضلة"+(Object.keys(favorites).length?" ("+Object.keys(favorites).length+")":"");
+  updateBell();
 }
 function sideItem(slug,name,color,meta,count,newN,active,sub){
   return '<button class="sideitem'+(active?" active":"")+(sub?" sub":"")+'" data-nav="'+esc(slug)+'">'
@@ -934,7 +1174,8 @@ function findArticle(id){
   if(favorites[id])return favorites[id];
   for(const list of Object.values(buckets)){const a=list.find(x=>x.id===id);if(a)return a}
   if(searchResults){const a=searchResults.find(x=>x.id===id);if(a)return a}
-  if(newBanner){const a=newBanner.find(x=>x.id===id);if(a)return a}
+  const n=notifications.find(x=>x.articleId===id);
+  if(n)return{id:n.articleId,title:n.title,link:n.link,source:n.source,ts:n.ts,kws:n.kws||[]};
   return null;
 }
 function applyFilters(slug,arts){
@@ -1070,12 +1311,6 @@ function renderMain(){
     return;
   }
   let h="";
-  if(newBanner&&newBanner.length){
-    h+='<div class="banner"><h2>🔔 وصل '+newBanner.length+" أخبار جديدة مطابقة لكلماتك المفتاحية</h2><ul>"
-      +newBanner.slice(0,3).map(a=>"<li>"+esc(a.title)+" — "+esc(a.source)+"</li>").join("")
-      +'</ul><div class="row"><button class="btn accent" id="bannerShow">عرضها</button>'
-      +'<button class="btn" id="bannerSeen">تمت المشاهدة</button></div></div>';
-  }
   const s=resolveSel();
   if(s==="all"){
     const defs=tab==="radar"?WINDOW_DEFS:CAT_DEFS;
@@ -1086,17 +1321,10 @@ function renderMain(){
     h+=windowCard(s);
   }
   main.innerHTML=h;
-  const bs=$("#bannerShow"),bd=$("#bannerSeen");
-  if(bs)bs.addEventListener("click",()=>{markBannerSeen();tab="radar";save("tab",tab);
-    sel.radar="arab_intl";save("selRadar",sel.radar);renderAll()});
-  if(bd)bd.addEventListener("click",()=>{markBannerSeen();renderAll()});
-}
-function markBannerSeen(){
-  if(newBanner)newBanner.forEach(a=>seenIds.add(a.id));
-  newBanner=null;save("seen",[...seenIds].slice(-3000));
 }
 function renderAll(scrollTop=true){
   applyTheme();renderStatus();renderSidebar();renderMain();updateInstallUI();
+  if($("#notifBack").classList.contains("open"))renderNotifications();
   if(scrollTop)window.scrollTo({top:0});
 }
 
@@ -1167,7 +1395,7 @@ function settingsHtml(){
 
   // suggested sources
   h+='<section class="setcard" id="suggestedCard"><h3>مصادر مقترحة — تُضاف بموافقتك فقط</h3>'
-    +'<p class="hint">مجموعة حسب النافذة. اضغط «إضافة» فيُضاف المصدر تلقائياً إلى نافذته الصحيحة. لا يُضاف أي مصدر دون موافقتك.</p>';
+    +'<p class="hint">مجموعة حسب النافذة. اضغط «إضافة» فيُضاف المصدر تلقائياً إلى نافذته الصحيحة. لا يُضاف أي مصدر دون موافقتك. وتظهر المصادر المقترحة التي لم توافق عليها بعد أيضاً في جرس الإشعارات 🔔 في الشريط العلوي، وتستطيع الموافقة عليها من هناك مباشرة.</p>';
   WINDOW_DEFS.forEach(w=>{
     h+='<div class="sugggroup"><h4>'+esc(w.name)+"</h4>"
       +SUGGESTED_SOURCES[w.slug].map((s,i)=>{
