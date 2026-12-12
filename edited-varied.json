@@ -1,6 +1,34 @@
 {
- "updatedAt": "2026-12-12T20:28:15Z",
+ "updatedAt": "2026-12-12T20:31:21Z",
  "stories": [
+  {
+   "id": "v5dda25418854",
+   "ts": 1797105140000,
+   "image": null,
+   "printTitle": "صن داونز يفوز بكأس التحدي",
+   "digitalTitle": "صن داونز يفوز بكأس التحدي ويتأهل إلى نهائي كأس القارات بعد تجاوز الأهلي وبيراميدز",
+   "city": "",
+   "body": "فاز صن داونز بكأس التحدي وتأهل إلى نهائي كأس القارات، بعد تجاوزه الأهلي وبيراميدز، بحسب ما أورده موقع Kooora.",
+   "link": "https://news.google.com/rss/articles/CBMi6wVBVV95cUxQQUwyMmJ6VmRyODJKRi0yVVM2bF9DNF91QWtpNW81elBFcnRBZWVOZ1BIUEhGV2tpN3ZzdFJCWmF4eUNaNDNtX0JiOUFwc0ZFNGJFeW15N053NWJPYm9OTzVaOUtiNXJTY1hZRUlmbmF2bGpVM2Vyc3ZxdkxzRzAyTlpqU1M3Ni11RUlkMVA4MzN4eGxkOHgxUkY5V0hXR2Z0ZGREaXBNTXBCWmhNeS1xcXR0SFR1dWVKZ0NuY3lqQ3B5LWZSbV9mTk5WcVpKNUNyWHkxM3ZVR3U0YndWLTlNcXdIVThNYnVJaGdHdjdUTmFBQXFLeF9JS1J0ZUNCYnJjVkRzR25pSGNJc3JxZVRNakdqSXhmM0lzYmZGSzhraENOUWRRNkcwcHpoLVY5OHNxMnhHTEFPZmhYbDh1TmZsM1NUR0ozeXlVakhYQ2YtZHB5dTRjTkROdi0xUkx4Y0w0aU5XQ1k5QWRINGpSd29BUUcxaDViMXgySEF5cjR2a2FvOUd0d0VWOGFkZFJnbUsyRThSdVBKV3RoMW1sbXNFQ29tbFlpTlpoWURWTmtsSUlZNU56emNGVUQ1RXhCcmN2bWJSQkhpd1Y0S0tURGdJcXZUd2NpXzczMXJ5dE56TFdDYVRfVUhqOVFKcGx0alFtU3ZkLTdkX0hNX0c4UjE0bm5hSGZ0NFhWZWJyb2hPQ01ZVXRvWko2SzNrR2FVOFlhXzZOV3hzcXViSlpQS3NmUHU0X0JINVloUmhoNEMwU2kxN2Ytd010ZXB5eUQ4dExYOEFTNkdINHI4WWFNWHpKRnJtNERSTTFVelFZd09SNlFCV0hEVGF0anJGUDlscTMtLVhzNHlVMTI1V0hyNTZEdUNYLXdvRnNQSS1VRGdhUkg4bUhnRlllalNpYU54aDZvRW53TzZKN2N1cXc4c2JIbDQwOHVRY0hyVXV3b3M4OWZtNzA2U0VQbmlmVnVDN3dQVFBmU2V3VV9vSUU?oc=5",
+   "category": "الرياضة",
+   "source": "Kooora",
+   "originalTitle": "حطم الأهلي وبيراميدز.. صن داونز يفوز بكأس التحدي ويتأهل لنهائي كأس القارات",
+   "originalBody": "حطم الأهلي وبيراميدز.. صن داونز يفوز بكأس التحدي ويتأهل لنهائي كأس القارات\n\nالمصدر: Kooora — الرياضة"
+  },
+  {
+   "id": "v7cdeb69429b6",
+   "ts": 1797103182000,
+   "image": null,
+   "printTitle": "50 ألف مرآة تحول الليل نهاراً",
+   "digitalTitle": "مشروع يضع 50 ألف مرآة في السماء لتحويل الليل إلى نهار بحسب البيان",
+   "city": "",
+   "body": "أوردت صحيفة البيان أن مشروعاً يقوم على وضع 50 ألف مرآة في السماء يهدف إلى تحويل الليل إلى نهار.",
+   "link": "https://news.google.com/rss/articles/CBMidEFVX3lxTE93dGw1MnZ0dGo5NXZhVDB2UUZ2NGczR1JmbkZLSWFIM05DcVZOOTkzT3hvM2Eza2w0bV9OMEtlS284cmRiZ0VXdGVGZ19JRXhOdTNzUk85dTIzbUNyNHNXdFlLUU0xSVNSNERGRUN1QWdqdHBm?oc=5",
+   "category": "العلوم",
+   "source": "البيان",
+   "originalTitle": "50 ألف مرآة في السماء.. مشروع يحول الليل إلى نهار",
+   "originalBody": "50 ألف مرآة في السماء.. مشروع يحول الليل إلى نهار\n\nالمصدر: البيان — العلوم"
+  },
   {
    "id": "v027a96833937",
    "ts": 1797102672000,
@@ -14,6 +42,20 @@
    "source": "صحيفة أحوال الإلكترونية",
    "originalTitle": "بمشاركة 300 مختص و20 متحدثًا.. اختتام مؤتمر الرياض الأول للطب النفسي والصحة العقلية",
    "originalBody": "بمشاركة 300 مختص و20 متحدثًا.. اختتام مؤتمر الرياض الأول للطب النفسي والصحة العقلية\n\nالمصدر: صحيفة أحوال الإلكترونية — الصحة"
+  },
+  {
+   "id": "v52caf683e314",
+   "ts": 1797099981000,
+   "image": null,
+   "printTitle": "تظاهرات متباينة في تل أبيب",
+   "digitalTitle": "تظاهرات في تل أبيب مؤيدة لآيزنكوت وأخرى داعمة لنتنياهو بحسب سكاي نيوز عربية",
+   "city": "تل أبيب",
+   "body": "أوردت سكاي نيوز عربية أن تل أبيب شهدت تظاهرات مؤيدة لآيزنكوت وأخرى لنتنياهو.",
+   "link": "https://news.google.com/rss/articles/CBMilwNBVV95cUxNQmRyTHRra1ZKSzY4Q3pTdzdWVExVdmVDUXZFY3RYV1B0enJhc29POEk0cHpPX0YydGdaSTZ1eWN3ZTFXbTl1ZDM3WE9kVFV2ckRpUE1Zd0RyRXBfWWZRWFdKWTRzc290eXNZdkhJVnVmTzg0ckgtbTJmMmkwcG9iWUlNN0dHRl91anhaQmVaZFVFQkpKVFpFbUlUSmM1WGhqVm9Sd3NqVHV2Z1cyODJPRDN2VEdXdFZDcFRoSmFRR0VhS3RKRlZoSzl5YWxIZlJRczlFMDMwelNhVXAzZVZuaG9TMHlMRkpOOGJfSlh2V0lheThLZ0g5VTJXMTdkeXBrendUbmVzVFBrTk5JOTBOX3NLRktoTzVONnByaWlSVzgtNGZKcElYNmZzYW9RS25JNF9EQWNNQTh0YnFidjZpZU90eXppNHRDZVlqYlpvVVBjdUhPMVJMQ3lYWjVkVUQ2ak5VSG5DbUFTNG5rTnd6QW54R3JzNG03c3pieUlWNkoyV3lqQUJyc2x6MV9SWUZXZGVZZVEzc9IBnANBVV95cUxNUVpQX1JVdlo4M3NjdnluR1RQdFRYa0tocEQ1ajBQb3hUVnBFczRBYnFoTmFfVDRnTDVmSVBFclpWZmc4cEZPM1Zxa1FjSlJuR0llZE5UY1ZVUXNjNEhtSlZvY3lhdDJYdmpxSXRLUTloUWFxTHVlZUVsS21ETmRMZFNJRk1vQ2NKQnRQSUx2N1d2clNOVC1tNW9YWWNET0EteGlHdzIzSTgxa05NUGdnR2FWUjRLYnRsNDVWVHZWcEZhdnF2WmdNUjNSWHkzSU1jR01SS0cwQmluOUVtV3lFbFRCYUFJWUZrTVJISVpaSmxXNWRIcDI2TDQzcDFFVmlnLWhqcDM5MnlsR1NRZS1TUk1vdHJaOU45Rno1TjZxeDd6VktuY2tTVjIyMDdybDBwMGJrZmMya2FUSVRjOXRrOGhnNlRqUkI2aVQtaG4xSk1iMHVlTG5jcWZxV2VFZGJjR3RiR0tOb01ranJIdVFJSGNteE1KeThCUWxoNDNiSjBuVnZrb1Y0SG1BZ0k4OTFKVzByRVpibVZyRVp4?oc=5",
+   "category": "العالم",
+   "source": "سكاي نيوز عربية",
+   "originalTitle": "تظاهرات في تل أبيب.. مؤيدة لآيزنكوت وأخرى لنتنياهو",
+   "originalBody": "تظاهرات في تل أبيب.. مؤيدة لآيزنكوت وأخرى لنتنياهو\n\nالمصدر: سكاي نيوز عربية — العالم"
   },
   {
    "id": "vd504eb8ab6bc",
@@ -58,20 +100,6 @@
    "originalBody": "هجوم إلكتروني يستهدف هيئة الطاقة الذرية البريطانية (تفاصيل)\n\nالمصدر: المصري اليوم — التكنولوجيا"
   },
   {
-   "id": "v00333a935d07",
-   "ts": 1797095940000,
-   "image": null,
-   "printTitle": "تطور جديد في إصابة محمد صلاح",
-   "digitalTitle": "تطور مفاجئ في إصابة محمد صلاح قبل مواجهة طرابزون سبور وفنربخشة المرتقبة",
-   "city": "",
-   "body": "شهدت إصابة النجم المصري محمد صلاح تطوراً مفاجئاً قبل مواجهة طرابزون سبور وفنربخشة، بحسب ما أوردته صحيفة اليوم السابع.",
-   "link": "https://news.google.com/rss/articles/CBMivwNBVV95cUxONVYyM014QTNiMUxyUjJsc2hnamlnR0NoYzZYUkt0ZkxwR2JpTDlyelJlNUhZVG5vbEZwdTY3ZEdaZG1aTVNnZy1XNTRXeUJyeG10UWxNR1Vad0VvYkx2aGlNVk54enVrZUpBdDN4NlZLQldhZG9ETmo5cXA1T19jRDlHMWJZYkFtMUNCT3plZGNLeklSSklqSGVUU3E4VWtlV2ZqN1JaVUNQa3hVRExwejZEVGF1SE9vbWZaS0cyQnJKVGJGWDEwc25aWXFMN0c5VmN0eTgtZzNIV2x4dmpzVjU3cXc5U3Z1dWpERm4zWGJnWjB2dk1jdDk0WnJ0V3FYeWZRU2hXakI2UGplTzVoWUlWc1lnS1hoOGlMN1Y2RGhhSmpZSGRXMk9Yd1lMd2dBOUt1QjMyOTI4emU4VVRQZlZWLUljNERicm9CTThVVTRkZUpHYTJFVlk1QW5kQTZneS02MnBiNzVHZ2xjMlRONmRoQzFpRmFtX1pBNlh2RF9hbmlqOTRWMEM4SXV6d1ZhM2xsQ19qMV9JZUVVQ3JxTmVwWnNYNUN2WDRWVnBQNGZpNzVVUEtYdW5YUWtES3fSAboDQVVfeXFMUGZmSjlFMU5uQ2xiamtMdDRNeDNJV19iNHIzLVVGLWpPSVBNWk1jUUxBazdEVWNFZmxBUTZBTG1tZkxTa1hLZHcySHdiakpHOFFiNHpFOUw2Z2Focjd5Mkg3UGZuWTVxV2ZJUVUyYkJDMU9oNUw1MS1hOERONDQ4WFN1aEVLdXUwbjd3Mzh5Y1N0MTVhYkFYSDlYRUxDWTJxXy14M3FYMHduQ2JmY002MW1KWjgtM0FvcTBuanRqVzJXWWo0eWlSUUVnLWNmdFFIUl9fZ2tYTDBBS0tSWHU3VUo3OXNqWmswQ1JDbmxndEJ4Qml6UkMtQnlNRUk4OHJTNFp3YS1vWkgtTjZYRENFODhYWDdmLUxsWC1SZEZzT1JmUjBPM1dfZ0dQN2d5dGNwb1dZZEpaekZlSHdnaUpnWWtnekk1WUk4dWhUSGZVTnZWRkhuUkFoNUVVMTk2Q3RxaWJYZzRvU2hkYUM3WHJqN0RReEplc2V3TWN0aHN1NDJKdGlCVWVvc1ViTFlmNUVoZUZYekxYUUpra2w5R3FOZ1ZaR0p5ZGdLcjd4MmZmRll4dC1ZRGNnR3BrUQ?oc=5",
-   "category": "الرياضة",
-   "source": "اليوم السابع",
-   "originalTitle": "تطور مفاجئ فى إصابة محمد صلاح قبل موقعة طرابزون سبور وفنربخشة",
-   "originalBody": "تطور مفاجئ فى إصابة محمد صلاح قبل موقعة طرابزون سبور وفنربخشة\n\nالمصدر: اليوم السابع — الرياضة"
-  },
-  {
    "id": "v895ad675fe71",
    "ts": 1797094790000,
    "image": null,
@@ -84,20 +112,6 @@
    "source": "BBC",
    "originalTitle": "قتلى ومئات الجرحى في انفجار بمصنع للمتفجرات قرب بلغراد، والسلطات لا تستبعد \"عملاً تخريبياً\"",
    "originalBody": "قتلى ومئات الجرحى في انفجار بمصنع للمتفجرات قرب بلغراد، والسلطات لا تستبعد \"عملاً تخريبياً\"\n\nالمصدر: BBC — العالم"
-  },
-  {
-   "id": "v790e1cdcc0fc",
-   "ts": 1797092772000,
-   "image": null,
-   "printTitle": "مجلس الأمن يمدد عقوبات السودان",
-   "digitalTitle": "مجلس الأمن الدولي يقر بالإجماع تمديد العقوبات المفروضة على السودان",
-   "city": "",
-   "body": "أقر مجلس الأمن الدولي بالإجماع تمديداً للعقوبات المفروضة على السودان، بحسب ما أوردته صحيفة الشرق الأوسط.",
-   "link": "https://news.google.com/rss/articles/CBMi3gRBVV95cUxQLXc2M2Q2dFh0bEF0eWVnVWFaNGtTTTNmYk1LeEczUjN4SFM3Rk1QVXFObUYzTmh6cmtCU2FxTGY1djdjYkN5SWk3NXQwcUhvUGhYSy0yd0w3RUhsVElHTC1GVUVMNnJYQXJFYUNoYTBWTUE2V0pWLUhmYWVUNDRKdFZFZVNxNmZBai15Z3RCVUY5dTFJNFA2S09fdVZGYUNwemQ5Y2RfSjR2YnBoLWRjbTM1SFJJMjVWNm4zbDAwczlWODJOemZ5MExRR0puOERUT2ZzMkFVNlY5ODlremJYNXZUTjVFNFVBT2tOY0w3eXM3S1ZuMjRva29tMjQ3OExBUzM3RXRxNFF5OElpZndVNzE0T2pJMWxFUlZzNUZNUGhKRi02ZkdFc1NNaHY5VlhQTjlFTzUxbGdOVE1lcjRGNkg2d01LcHZIZi05THh2bTZGejNxYUZETFBwa2ZrUXhEZ3N6MEhjRXRVWnQ1QllFa19TSGlYdHRER0Rfd3RyQUZaendFY0JqOUF2MDE2MFJ0WWRFMVhBX2gxWDJnNjBsLXRuWXJSTVl1QUsxV25EOFFDOVdCcEdfR3IwREFEMzdaR2ZRRmNZVmd0Tlk4d3AtM1liazhaMnpVWkJCbkxBZF80UjdiakhyMndTY3c2eE1JV1FUX01haDhNTU5MVHlJN1BiNUVaQU93WVYwaGtTQUdfWW95TFNUb3F4ZGRMR0staTZiZnk0dXFRaGl2MHVsOElhcWhLNjk1dWlhMXhIZ2ZaRE5kNmFuWGl6d3JXUDM5VXBPZFVTOU1BZXJ0U1E?oc=5",
-   "category": "العالم",
-   "source": "الشرق الأوسط",
-   "originalTitle": "مجلس الأمن يُقرّ بالإجماع تمديداً لعقوبات السودان",
-   "originalBody": "مجلس الأمن يُقرّ بالإجماع تمديداً لعقوبات السودان\n\nالمصدر: الشرق الأوسط — العالم"
   },
   {
    "id": "ve3786ba398b3",
@@ -140,20 +154,6 @@
    "source": "العربية",
    "originalTitle": "علماء يفجرون مفاجأة: سور الصين العظيم يغرق تحت الأرض",
    "originalBody": "علماء يفجرون مفاجأة: سور الصين العظيم يغرق تحت الأرض\n\nالمصدر: العربية — العلوم"
-  },
-  {
-   "id": "v53a39bbde181",
-   "ts": 1797080400000,
-   "image": null,
-   "printTitle": "مشروع مصري أممي ضد سوء التغذية",
-   "digitalTitle": "وزارة الصحة المصرية واليونيسف تطلقان مشروعاً مشتركاً لمواجهة سوء التغذية",
-   "city": "القاهرة",
-   "body": "أطلقت وزارة الصحة المصرية ومنظمة الأمم المتحدة للطفولة (اليونيسف) مشروعاً لمواجهة سوء التغذية، بحسب ما أوردته صحيفة اليوم السابع.",
-   "link": "https://news.google.com/rss/articles/CBMi7ANBVV95cUxQUXRqMzFtcHB5LWxyTElPb1ZOSlNwTEt4M3VuM3NBZERlakp0bGZMOVZYQ3U1dElIYjdiZFYzR1BFem5jT0FlX3V1STExR012VDVicWNXaEtGcE9LczhCV2psb2I4Xzgta3dZZ2RRcUdiblc2ekdjdU9ILUtVa0otOEF2QlpaS3FybXZKM3NsZTd1MFNhWkk4eEhGa2hVMXJEam82cVZ5UnphUGZuOFRYVVJ0VzhZVG5JZUNGb1RLY0JBdThpZnVtYVZpRXlkbTBGT2FuZXBiZjFkQ045S0liTG9LbENIMjhNb2J0YVQtU0tkcF8xYzA4VDY4TzE4QnRIaC1tX3hmc2hBTXgwdnB0YXNuWkhuWTRmS3g2M1JIOUlkYjlWd3kzb2QxOE1ZMFVTUDNYaUNyaExfNXRCMmFpWkhWcVA0UTlsM0RGUXVDano5S3BGQU5yVXFwYVY3R3paX2wtdkVZOHVjaDlxWGhIQi12eGg3NWFiaW42YXJkdjNMdDdkOFRZeWpMelJyNWdJUzJ0dzZORUR3N1Z4NkFJX2Exd1pEUmNyZlJoRHg2aGYxXzFRZ29MdVdxb3RrU3RMWUtlbDMzaTJrLVpaNHdPeV9LczhlY1VnSUQ4VlctOUNJbDN4MVZmZWxvQkrSAecDQVVfeXFMTTVIN1I4Snk2cFBJelFyNDRJaXpIRXBON3k3Q2J4eldSc0dIanpLTVUwTFB2RUE3OXdaUGhoSUdjeUJBZ1d3TW1MYlpJQmtnVmhmcWM2ZS0tT3d4dGNNa2o1TUlIMF9ZT1htSEh0RENkMjFSdTRCRmliNDVWajl1d3d2U0g3ZDlINTJrOXpnSHU1QXpCcFFlR05DN3BiZmNqd19lTFlSbzg2Ry1Bd0d4dXBhdmlvY2NvLXd3VlNzeWxyY1BaWHZMSVJGazlCdE1FSnFMS1d1WTBHVHJlWXVyZWRVbS1RZHZ5WWk0cWJKUHZrZk84d0R6Rm9lTWl0aFhiV1c5eFg0WTJ2NFdtZFpvSW1CeFdmWlNnbGxMaDdRSWxac1JqWWJfNDBqLS1PRWRMUDREbjdpdmt4WHo5eWpjNE51b3kwbHlnVGJ1ejc0SnRTLU4wWU1lVk8zU2tMQjFjZFp1cHF0VFMwODF2ajRSQUN1a0VkY2J4a2lJd2diSERja1c1b0Q4Wk51MTRCS1pWelFUb1E3MnpNUi0tRVFwZl9VNW9aZFplRGRlNlRKSzdrbUlrYlk4R1BMdXFPSzR5UmRleml3OElIOUFraUN0Ukw3MlRkZE93WXgxOEVUSExYRWhRM1dDNA?oc=5",
-   "category": "الصحة",
-   "source": "اليوم السابع",
-   "originalTitle": "الصحة واليونيسف تطلقان مشروعًا لمواجهة سوء التغذية.. فيديو",
-   "originalBody": "الصحة واليونيسف تطلقان مشروعًا لمواجهة سوء التغذية.. فيديو\n\nالمصدر: اليوم السابع — الصحة"
   },
   {
    "id": "v6349b0ac2117",
