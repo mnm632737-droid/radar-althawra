@@ -360,7 +360,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 14px 26px;color:var(--dim);font-
   <main id="main"></main>
 </div>
 
-<footer>رادار الأخبار — صحيفة الثورة · تُحفظ المصادر والكلمات والمفضلة والأخبار والإشعارات على هذا الجهاز فقط، وتُجلب العناوين لحظياً عند الفتح وكل 30 ثانية، ويصلك جديدها في جرس الإشعارات 🔔.</footer>
+<footer>رادار الأخبار — صحيفة الثورة · تُحفظ المصادر والكلمات والمفضلة والأخبار والإشعارات على هذا الجهاز فقط، وتُجلب العناوين خادمياً كل 10 دقائق ويتحقق التطبيق منها عند الفتح وكل 30 ثانية، ويصلك جديدها في جرس الإشعارات 🔔.</footer>
 
 <!-- login modal -->
 <div class="modalback" id="loginBack" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
@@ -744,8 +744,6 @@ matchMedia("(display-mode: standalone)").addEventListener("change",e=>{
 const RELAYS=[
   {id:"rss2json",make:u=>"https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(u),json:true},
   {id:"allorigins",make:u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u)},
-  {id:"codetabs",make:u=>"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u)},
-  {id:"corsproxy",make:u=>"https://corsproxy.io/?url="+encodeURIComponent(u)},
   {id:"direct",make:u=>u}
 ];
 function relayOrder(){const pref=load("relay",null);
@@ -1205,6 +1203,68 @@ $("#notifClear").addEventListener("click",()=>{
     });
 });
 
+
+/* ================= server-fetched news (news.json) =================
+   Public CORS relays are rate-limited or dead, so news is fetched
+   server-side every 10 minutes into news.json beside this page.
+   The app checks that same-origin file every 30 seconds; relays are
+   only a throttled fallback for sources the server does not cover. */
+let serverUpdatedAt=load("serverUpdatedAt",null);
+const relayThrottle=load("relayThrottle",{}); // bucket -> last relay try ms
+async function fetchServerNews(){
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),15000);
+  const res=await fetch("news.json",{signal:ctrl.signal,cache:"no-cache"})
+    .catch(()=>null).finally(()=>clearTimeout(timer));
+  if(!res||!res.ok)throw new Error("news.json HTTP "+(res?res.status:"شبكة"));
+  const data=await res.json();
+  if(!data||!data.categories||!data.sources)throw new Error("news.json غير صالح");
+  return data;
+}
+function applyServerNews(data){
+  let filled=0;
+  const clean=list=>(Array.isArray(list)?list:[]).filter(a=>a&&a.title&&a.link)
+    .map(a=>({id:String(a.id||a.link),title:String(a.title),link:String(a.link),
+      source:String(a.source||a.domain||"مصدر غير معروف"),
+      domain:String(a.domain||""),ts:a.ts||null}));
+  CAT_DEFS.forEach(c=>{
+    const arts=clean(data.categories[c.slug]);
+    if(arts.length){buckets["cat:"+c.slug]=arts;delete bucketErr["cat:"+c.slug];filled++}
+  });
+  const covered=new Set();
+  enabledSources().forEach(src=>{
+    const domain=isSabaSource(src)?"sabanew.net":src.domain;
+    const arts=clean(data.sources[domain]).map(a=>({...a,source:src.name,domain}));
+    if(arts.length){buckets["src:"+src.id]=arts;delete bucketErr["src:"+src.id];
+      covered.add(src.id);filled++}
+  });
+  ["arab_intl","agencies","org_intl"].forEach(scope=>{
+    const winSources=enabledSources(scope);
+    const winDomains=new Set(winSources.map(x=>isSabaSource(x)?"sabanew.net":x.domain));
+    enabledKeywords(scope).forEach(k=>{
+      let arts=clean((data.keywords||{})[k.text]);
+      if(arts.length&&winDomains.size)
+        arts=arts.filter(a=>winDomains.has(a.domain));
+      if(!arts.length){
+        const pool=winSources.length
+          ? winSources.flatMap(x=>buckets["src:"+x.id]||[])
+          : [...Object.values(data.sources).flatMap(clean),
+             ...Object.values(data.categories).flatMap(clean)];
+        const seen=new Set();
+        arts=pool.filter(a=>a.title.includes(k.text)&&!seen.has(a.id)&&seen.add(a.id));
+      }
+      if(arts.length){buckets["kw:"+k.id]=arts;delete bucketErr["kw:"+k.id];filled++}
+    });
+  });
+  if(data.updatedAtMs){serverUpdatedAt=data.updatedAtMs;
+    save("serverUpdatedAt",serverUpdatedAt)}
+  return {filled,covered};
+}
+function relayDue(bucket){
+  const last=relayThrottle[bucket]||0;
+  return Date.now()-last>5*60e3 || !(buckets[bucket]||[]).length;
+}
+
 /* ================= refresh ================= */
 async function refresh(manual){
   if(fetching)return;
@@ -1214,8 +1274,27 @@ async function refresh(manual){
   const kwBefore=new Set();
   ["arab_intl","agencies","org_intl"].forEach(sc=>
     windowArticles(sc).forEach(a=>kwBefore.add(a.id)));
-  const jobs=buildJobs();
-  let idx=0,done=0,okCount=0;
+  let jobs=buildJobs();
+  let serverOk=false;
+  try{
+    const data=await fetchServerNews();
+    const applied=applyServerNews(data);
+    if(applied.filled>0){
+      serverOk=true;
+      // relays only for enabled sources the server file does not cover
+      jobs=jobs.filter(j=>j.bucket.startsWith("src:")
+        &&!applied.covered.has(j.bucket.slice(4))&&relayDue(j.bucket));
+      jobs.forEach(j=>{relayThrottle[j.bucket]=Date.now()});
+      save("relayThrottle",relayThrottle);
+      save("buckets",buckets);save("bucketErr",bucketErr);renderAll(false);
+    }
+  }catch(e){/* no news.json here: throttled relay fallback below */}
+  if(!serverOk){
+    jobs=jobs.filter(j=>relayDue(j.bucket));
+    jobs.forEach(j=>{relayThrottle[j.bucket]=Date.now()});
+    save("relayThrottle",relayThrottle);
+  }
+  let idx=0,done=0,okCount=serverOk?1:0;
   async function worker(){
     while(idx<jobs.length){
       const job=jobs[idx++];
@@ -1239,7 +1318,8 @@ async function refresh(manual){
   }
   await Promise.all([worker(),worker(),worker()]);
   save("buckets",buckets);save("bucketErr",bucketErr);
-  if(okCount>0){lastUpdate=Date.now();save("lastUpdate",lastUpdate)}
+  if(serverOk&&serverUpdatedAt){lastUpdate=serverUpdatedAt;save("lastUpdate",lastUpdate)}
+  else if(okCount>0){lastUpdate=Date.now();save("lastUpdate",lastUpdate)}
   // new keyword matches -> bell notifications. kwBefore is what was cached
   // before this refresh, so on open this is exactly what arrived since the
   // app was last opened; every 30-second refresh adds only its own new
@@ -1302,7 +1382,7 @@ function applyTheme(){
 }
 function renderStatus(){
   const parts=[];
-  parts.push("آخر تحديث: <b>"+(lastUpdate?clock(lastUpdate):"—")+"</b>");
+  parts.push("آخر جلب خادمي: <b>"+(lastUpdate?clock(lastUpdate):"—")+"</b>");
   if(fetching)parts.push('<span class="fetching">جارٍ جلب أحدث العناوين…</span>');
   if(autoOn)parts.push("التالي خلال "+countdown+" ثانية");
   else if(!fetching)parts.push("التحديث التلقائي متوقف");
