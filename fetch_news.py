@@ -89,11 +89,78 @@ def parse_feed(raw, override=None, limit=25):
     return out
 
 
+
+def fetch_saba(previous_arts):
+    """All of Saba, not only keyword matches: official RSS (latest 20)
+    plus homepage and category pages, merged by story id, newest 80."""
+    override = {"name": "وكالة سبأ", "domain": "sabanew.net"}
+    by_id = {}
+    # keep known timestamps/titles from the previous run
+    for a in previous_arts or []:
+        m = re.search(r"(\d+)$", a.get("link", ""))
+        if m:
+            by_id[int(m.group(1))] = a
+    try:
+        for a in parse_feed(fetch("https://sabanew.net/rss.php?lang=ar"),
+                            override, limit=60):
+            m = re.search(r"(\d+)$", a["link"])
+            if m:
+                by_id[int(m.group(1))] = a
+    except Exception:
+        pass
+    pages = ["https://sabanew.net/"] + [
+        "https://sabanew.net/category/ar/%d/" % c for c in range(6)]
+    anchor = re.compile(
+        r'<a[^>]+href="(/story/ar/(\d+))"[^>]*>(.*?)</a>', re.S)
+    for page in pages:
+        try:
+            body = fetch(page, timeout=15).decode("utf-8", "ignore")
+        except Exception:
+            continue
+        for path, sid, inner in anchor.findall(body):
+            title = re.sub(r"\s+", " ",
+                           re.sub(r"<[^>]+>", " ", inner)).strip()
+            title = html_lib.unescape(title)
+            if not title or len(title) < 8:
+                continue
+            sid = int(sid)
+            if sid not in by_id:
+                by_id[sid] = {
+                    "id": "src:sabanew.net:https://sabanew.net" + path,
+                    "title": title,
+                    "link": "https://sabanew.net" + path,
+                    "source": "وكالة سبأ",
+                    "domain": "sabanew.net",
+                    "ts": None,
+                }
+    if not by_id:
+        raise ValueError("empty Saba feed")
+    newest = max(by_id)
+    # drop old pinned stories far behind the newest id
+    arts = [a for sid, a in by_id.items() if sid > newest - 300]
+    arts.sort(key=lambda a: int(re.search(r"(\d+)$", a["link"]).group(1)),
+              reverse=True)
+    arts = arts[:80]
+    # estimate missing timestamps from story-id distance so ordering
+    # and relative times stay sensible between RSS-known items
+    now_ms = int(datetime.datetime.now(datetime.timezone.utc).timestamp() * 1000)
+    for a in arts:
+        if not a.get("ts"):
+            sid = int(re.search(r"(\d+)$", a["link"]).group(1))
+            a["ts"] = now_ms - (newest - sid) * 15 * 60 * 1000
+    return arts
+
 def job_category(cat):
     return ("categories", cat["slug"], parse_feed(fetch(cat["feed"])))
 
 
+PREVIOUS = {}
+
+
 def job_source(src):
+    if src["domain"] == "sabanew.net":
+        return ("sources", src["domain"],
+                fetch_saba((PREVIOUS.get("sources") or {}).get("sabanew.net")))
     override = {"name": src["name"], "domain": src["domain"]}
     attempts = []
     if src.get("feedUrl"):
@@ -128,6 +195,7 @@ def main():
             previous = json.load(fh)
     except Exception:
         previous = {}
+    PREVIOUS.clear(); PREVIOUS.update(previous)
     result = {"categories": {}, "sources": {}, "keywords": {}, "errors": {}}
     jobs = ([(job_category, c) for c in cfg["categories"]]
             + [(job_source, s) for s in cfg["sources"]]

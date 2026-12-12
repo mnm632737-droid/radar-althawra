@@ -1027,8 +1027,13 @@ function windowArticles(slug){
   const def=WINDOW_DEFS.find(w=>w.slug===slug);
   if(!def)return mergeArts([buckets["cat:"+slug]]);
   if(def.mode==="keywords"){
-    return mergeArts(enabledKeywords(slug).map(k=>
-      (buckets["kw:"+k.id]||[]).map(a=>({...a,kws:[k.text]}))));
+    const lists=enabledKeywords(slug).map(k=>
+      (buckets["kw:"+k.id]||[]).map(a=>({...a,kws:[k.text]})));
+    // وكالة سبأ كاملة دائماً: كل أخبارها تظهر في نافذتها دون تصفية
+    // بالكلمات المفتاحية، بينما بقية المصادر تبقى بكلمات النافذة
+    enabledSources(slug).filter(isSabaSource).forEach(src=>
+      lists.push(buckets["src:"+src.id]||[]));
+    return mergeArts(lists);
   }
   return mergeArts(enabledSources(slug).map(s=>buckets["src:"+s.id]));
 }
