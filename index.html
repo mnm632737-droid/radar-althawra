@@ -173,6 +173,19 @@ main{flex:1;min-width:0}
 .abtn:hover{background:var(--surface-alt);color:var(--text)}
 .abtn.faved{color:#d97706}
 .empty{padding:22px 18px;text-align:center;color:var(--dim)}
+/* ===== Saba edited cards ===== */
+.edcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden;border-top:4px solid #c8102e}
+.edcard .edimg{width:100%;max-height:340px;object-fit:cover;display:block;background:var(--surface-alt)}
+.edcard .edbody{padding:13px 16px 6px}
+.edcard h2{margin:0 0 6px;font-size:1.18rem;line-height:1.55}
+.edcard .edprint{color:var(--dim);font-size:.88rem;margin:0 0 8px}
+.edcard .edprint b{color:var(--text)}
+.edcard .edcity{font-weight:800;color:#c8102e;margin:0 0 6px}
+.edcard .edtext p{margin:0 0 10px;line-height:1.85}
+.edcard .edmeta{color:var(--dim);font-size:.8rem;margin:2px 0 10px}
+.edcard .edacts{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 14px;
+  border-top:1px solid var(--border);background:var(--surface-alt)}
 .empty p{margin:0 0 12px}
 .empty .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .subwin{border-top:1px solid var(--border)}
@@ -338,6 +351,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 14px 26px;color:var(--dim);font-
   <nav class="tabs" aria-label="أقسام الرادار">
     <button class="tab" id="tabRadar">رادار المصادر والوكالات</button>
     <button class="tab" id="tabCats">الأخبار المنوعة</button>
+    <button class="tab" id="tabEdited">سبأ محررة</button>
   </nav>
 </div>
 
@@ -584,6 +598,7 @@ let autoOn=true; // automatic refresh always starts on open; the toggle only pau
 let tab=load("tab","radar");
 let sel={radar:load("selRadar","auto"),cats:load("selCats","auto")};
 let view="home";                                  // home | favorites | search | settings
+let editedStories=[],editedLoaded=false,editedErr="";   // «سبأ محررة» from edited.json
 let searchTerm="",searchResults=null,searchBusy=false;
 let fetching=false,countdown=POLL_SECONDS,nextRefreshAt=Date.now()+POLL_SECONDS*1000;
 let notifications=load("notifications",[]);       // news notifications, newest first
@@ -1328,6 +1343,7 @@ async function refresh(manual){
   fetching=true;
   nextRefreshAt=Date.now()+POLL_SECONDS*1000;countdown=POLL_SECONDS;
   renderStatus();
+  fetchEdited();
   const kwBefore=new Set();
   ["arab_intl","agencies","org_intl"].forEach(sc=>
     windowArticles(sc).forEach(a=>kwBefore.add(a.id)));
@@ -1433,6 +1449,62 @@ document.addEventListener("visibilitychange",()=>{
   else{countdown=Math.ceil((nextRefreshAt-Date.now())/1000);renderStatus()}
 });
 
+/* ================= Saba edited («سبأ محررة») ================= */
+async function fetchEdited(){
+  try{
+    const res=await fetch("edited.json?v="+Math.floor(Date.now()/60000),{cache:"no-cache"});
+    if(!res.ok)throw new Error("HTTP "+res.status);
+    const data=await res.json();
+    editedStories=Array.isArray(data.stories)?data.stories:[];
+    editedLoaded=true;editedErr="";
+  }catch(e){
+    editedLoaded=true;
+    if(!editedStories.length)editedErr="تعذر جلب الأخبار المحررة الآن؛ سيُعاد الجلب تلقائياً مع التحديث.";
+  }
+  if(tab==="edited"&&view==="home")renderAll(false);
+}
+function editedText(st){
+  return st.digitalTitle+"\n\n"+st.city+" - الثورة\n\n"+st.body;
+}
+async function shareEdited(st){
+  const text=editedText(st);
+  // try attaching the story image as a file
+  if(st.image&&navigator.canShare){
+    try{
+      const r=await fetch(st.image);
+      if(r.ok){
+        const blob=await r.blob();
+        const ext=(blob.type.split("/")[1]||"jpg").replace("jpeg","jpg");
+        const file=new File([blob],"saba-"+st.id+"."+ext,{type:blob.type});
+        if(navigator.canShare({files:[file]})){
+          await navigator.share({files:[file],title:st.digitalTitle,text});
+          return;
+        }
+      }
+    }catch(e){if(e&&e.name==="AbortError")return}
+  }
+  if(navigator.share){
+    try{await navigator.share({title:st.digitalTitle,text,url:st.link});return}
+    catch(e){if(e&&e.name==="AbortError")return}
+  }
+  toast(await copyText(text+"\n\n"+st.link)?"نُسخ الخبر المحرر للمشاركة":"تعذرت المشاركة والنسخ");
+}
+function editedCardHtml(st){
+  return '<article class="edcard">'
+    +(st.image?'<img class="edimg" src="'+esc(st.image)+'" alt="" loading="lazy">':"")
+    +'<div class="edbody"><h2>'+esc(st.digitalTitle)+"</h2>"
+    +'<p class="edprint">عنوان الورقية: <b>'+esc(st.printTitle)+"</b></p>"
+    +'<p class="edcity">'+esc(st.city)+" - الثورة</p>"
+    +'<div class="edtext">'+String(st.body||"").split(/\n\s*\n/).map(p=>"<p>"+esc(p)+"</p>").join("")+"</div>"
+    +'<p class="edmeta">وكالة سبأ — محرر وفق أسلوب صحيفة الثورة'
+    +(st.ts?" · "+relTime(st.ts)+" · "+clock(st.ts):"")+"</p></div>"
+    +'<div class="edacts">'
+    +'<button class="btn primary" data-ed-share="'+esc(st.id)+'">مشاركة</button>'
+    +'<button class="btn" data-ed-copy="'+esc(st.id)+'">نسخ النص</button>'
+    +'<a class="btn" href="'+esc(st.link)+'" target="_blank" rel="noopener">فتح الأصل</a>'
+    +"</div></article>";
+}
+
 /* ================= rendering ================= */
 function applyTheme(){
   const dark=theme==="dark"||(theme==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);
@@ -1457,6 +1529,8 @@ function renderStatus(){
   $("#tabCats").textContent="الأخبار المنوعة";
   $("#tabRadar").classList.toggle("active",tab==="radar"&&view==="home");
   $("#tabCats").classList.toggle("active",tab==="cats"&&view==="home");
+  $("#tabEdited").textContent="سبأ محررة";
+  $("#tabEdited").classList.toggle("active",tab==="edited"&&view==="home");
   $("#favBtn").textContent="★ المفضلة"+(Object.keys(favorites).length?" ("+Object.keys(favorites).length+")":"");
   updateBell();
 }
@@ -1660,6 +1734,16 @@ function renderMain(){
         ?'<ul class="articles">'+searchResults.map(articleHtml).join("")+"</ul>"
         :'<div class="empty"><p>'+(searchBusy?"جارٍ جلب النتائج…":"لا نتائج مطابقة حالياً.")+"</p></div>")
       +"</section>";
+    return;
+  }
+  if(tab==="edited"){
+    main.innerHTML='<div class="viewhead"><h2>سبأ محررة</h2><span class="dim">'
+      +(editedLoaded?editedStories.length+" خبراً محرراً جاهزاً للمشاركة مع الصورة":"جارٍ جلب الأخبار المحررة…")
+      +"</span></div>"
+      +(editedStories.length?editedStories.map(editedCardHtml).join("")
+        :'<section class="wincard"><div class="empty"><p>'
+          +(editedErr||(editedLoaded?"لا أخبار محررة بعد؛ تُحرر أخبار سبأ تلقائياً وتظهر هنا.":"جارٍ الجلب…"))
+          +"</p></div></section>");
     return;
   }
   let h="";
@@ -2183,6 +2267,14 @@ $("#refreshBtn").addEventListener("click",()=>refresh(true));
 $("#settingsBtn").addEventListener("click",openSettings);
 $("#tabRadar").addEventListener("click",()=>{tab="radar";view="home";save("tab",tab);renderAll()});
 $("#tabCats").addEventListener("click",()=>{tab="cats";view="home";save("tab",tab);renderAll()});
+$("#tabEdited").addEventListener("click",()=>{tab="edited";view="home";save("tab",tab);renderAll();fetchEdited()});
+document.addEventListener("click",async e=>{
+  const sh=e.target.closest("[data-ed-share]");
+  if(sh){const st=editedStories.find(x=>x.id===sh.dataset.edShare);if(st)shareEdited(st);return}
+  const cp=e.target.closest("[data-ed-copy]");
+  if(cp){const st=editedStories.find(x=>x.id===cp.dataset.edCopy);
+    if(st)toast(await copyText(editedText(st))?"نُسخ النص المحرر":"تعذر النسخ")}
+});
 $("#favBtn").addEventListener("click",()=>{view=view==="favorites"?"home":"favorites";renderAll()});
 $("#themeBtn").addEventListener("click",()=>{
   const dark=document.documentElement.dataset.theme==="dark";
