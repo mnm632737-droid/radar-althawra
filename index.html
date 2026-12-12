@@ -1270,6 +1270,40 @@ function relayDue(bucket){
   return Date.now()-last>5*60e3 || !(buckets[bucket]||[]).length;
 }
 
+
+/* Saba fast lane: one rss2json request per minute for Saba only
+   (not dozens of feeds, so no rate-limit hammering), merged over the
+   server-fetched 80 so new Saba items appear within about a minute
+   instead of waiting for the next server cycle. */
+let lastSabaFast=0, sabaFastBackoffUntil=0;
+async function fetchSabaFast(){
+  const sabaSources=enabledSources().filter(isSabaSource);
+  if(!sabaSources.length)return;
+  const now=Date.now();
+  if(now-lastSabaFast<60e3||now<sabaFastBackoffUntil)return;
+  lastSabaFast=now;
+  try{
+    const relay=RELAYS.find(r=>r.id==="rss2json");
+    const res=await fetchWithTimeout(relay.make(SABA_FEED),10000);
+    if(res.status===429){sabaFastBackoffUntil=now+10*60e3;return}
+    if(!res.ok)return;
+    const fresh=parseJsonFeed(await res.json(),
+      {name:"وكالة سبأ",domain:"sabanew.net"});
+    if(!fresh.length)return;
+    let changed=false;
+    sabaSources.forEach(src=>{
+      const before=buckets["src:"+src.id]||[];
+      const merged=mergeArts([fresh.map(a=>({...a,source:src.name})),before])
+        .slice(0,80);
+      if(merged.length!==before.length
+         ||merged[0]&&before[0]&&merged[0].id!==before[0].id)changed=true;
+      buckets["src:"+src.id]=merged;
+      delete bucketErr["src:"+src.id];
+    });
+    if(changed){save("buckets",buckets);save("bucketErr",bucketErr);renderAll(false)}
+  }catch(e){/* server copy remains; retry next minute */}
+}
+
 /* ================= refresh ================= */
 async function refresh(manual){
   if(fetching)return;
@@ -1358,6 +1392,7 @@ async function refresh(manual){
   }
   if(!seenInit){Object.values(buckets).flat().forEach(a=>{seenIds.add(a.id);notifiedIds.add(a.id)});
     seenInit=true;save("seenInit",true);save("seen",[...seenIds].slice(-3000));saveNotifications()}
+  await fetchSabaFast();
   fetching=false;
   countdown=Math.max(0,Math.ceil((nextRefreshAt-Date.now())/1000));
   renderAll(false);
