@@ -26,5 +26,6 @@ jobs:
             echo "No news changes"
           else
             git commit -m "Update news.json"
+            git pull --rebase origin main
             git push
           fi
