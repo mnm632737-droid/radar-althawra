@@ -221,9 +221,30 @@ def main():
                 if old:
                     result[section][k] = old
                 result["errors"][section + ":" + str(key)] = str(exc)[:120]
+    # Retention: varied news 20 hours, sources/keywords (incl. Saba)
+    # only the latest 5 hours -- keeps news.json, the repo history
+    # and phone storage small.
     now = datetime.datetime.now(datetime.timezone.utc)
-    result["updatedAt"] = now.isoformat()
-    result["updatedAtMs"] = int(now.timestamp() * 1000)
+    now_ms = int(now.timestamp() * 1000)
+    limits = {"categories": 20 * 3600e3, "sources": 5 * 3600e3,
+              "keywords": 5 * 3600e3}
+    for section, max_age in limits.items():
+        for key in list(result[section]):
+            result[section][key] = [
+                a for a in result[section][key]
+                if not a.get("ts") or now_ms - a["ts"] <= max_age]
+            if not result[section][key]:
+                del result[section][key]
+    # If the articles did not change, keep the previous timestamp so
+    # the workflow commits nothing and repo history does not grow.
+    def snapshot(d):
+        return {k: d.get(k) for k in ("categories", "sources", "keywords")}
+    if previous and snapshot(previous) == snapshot(result):
+        result["updatedAt"] = previous.get("updatedAt")
+        result["updatedAtMs"] = previous.get("updatedAtMs")
+    else:
+        result["updatedAt"] = now.isoformat()
+        result["updatedAtMs"] = now_ms
     with open("news.json", "w", encoding="utf-8") as fh:
         json.dump(result, fh, ensure_ascii=False, separators=(",", ":"))
     counts = {s: sum(len(v) for v in result[s].values())

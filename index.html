@@ -1294,7 +1294,7 @@ async function fetchSabaFast(){
     sabaSources.forEach(src=>{
       const before=buckets["src:"+src.id]||[];
       const merged=mergeArts([fresh.map(a=>({...a,source:src.name})),before])
-        .slice(0,80);
+        .filter(a=>!a.ts||Date.now()-a.ts<=5*3600e3).slice(0,80);
       if(merged.length!==before.length
          ||merged[0]&&before[0]&&merged[0].id!==before[0].id)changed=true;
       buckets["src:"+src.id]=merged;
@@ -1302,6 +1302,24 @@ async function fetchSabaFast(){
     });
     if(changed){save("buckets",buckets);save("bucketErr",bucketErr);renderAll(false)}
   }catch(e){/* server copy remains; retry next minute */}
+}
+
+
+/* Retention on the phone: varied news 20 hours, sources/keywords
+   (incl. Saba) latest 5 hours, old notifications 20 hours.
+   Favorites are the user's own choice and are kept. */
+function purgeOldNews(){
+  const now=Date.now();
+  let changed=false;
+  Object.keys(buckets).forEach(key=>{
+    const maxAge=key.startsWith("cat:")?20*3600e3:5*3600e3;
+    const kept=(buckets[key]||[]).filter(a=>!a.ts||now-a.ts<=maxAge);
+    if(kept.length!==(buckets[key]||[]).length){buckets[key]=kept;changed=true}
+  });
+  const keptNotif=notifications.filter(n=>now-(n.createdAt||now)<=20*3600e3);
+  if(keptNotif.length!==notifications.length){notifications=keptNotif;changed=true}
+  if(changed){save("buckets",buckets);saveNotifications()}
+  return changed;
 }
 
 /* ================= refresh ================= */
@@ -1393,6 +1411,7 @@ async function refresh(manual){
   if(!seenInit){Object.values(buckets).flat().forEach(a=>{seenIds.add(a.id);notifiedIds.add(a.id)});
     seenInit=true;save("seenInit",true);save("seen",[...seenIds].slice(-3000));saveNotifications()}
   await fetchSabaFast();
+  purgeOldNews();
   fetching=false;
   countdown=Math.max(0,Math.ceil((nextRefreshAt-Date.now())/1000));
   renderAll(false);
