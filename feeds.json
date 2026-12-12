@@ -1,0 +1,294 @@
+{
+ "categories": [
+  {
+   "slug": "world",
+   "feed": "https://news.google.com/rss/headlines/section/topic/WORLD?hl=ar&gl=YE&ceid=YE:ar"
+  },
+  {
+   "slug": "economy",
+   "feed": "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=ar&gl=YE&ceid=YE:ar"
+  },
+  {
+   "slug": "tech",
+   "feed": "https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=ar&gl=YE&ceid=YE:ar"
+  },
+  {
+   "slug": "health",
+   "feed": "https://news.google.com/rss/search?q=%D8%A3%D8%AE%D8%A8%D8%A7%D8%B1%20%D8%A7%D9%84%D8%B5%D8%AD%D8%A9%20%D9%88%D8%A7%D9%84%D8%B7%D8%A8%20when%3A2d&hl=ar&gl=YE&ceid=YE:ar"
+  },
+  {
+   "slug": "sports",
+   "feed": "https://news.google.com/rss/headlines/section/topic/SPORTS?hl=ar&gl=YE&ceid=YE:ar"
+  },
+  {
+   "slug": "science",
+   "feed": "https://news.google.com/rss/headlines/section/topic/SCIENCE?hl=ar&gl=YE&ceid=YE:ar"
+  },
+  {
+   "slug": "culture",
+   "feed": "https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=ar&gl=YE&ceid=YE:ar"
+  }
+ ],
+ "sources": [
+  {
+   "name": "الأناضول عربي",
+   "url": "https://www.aa.com.tr/ar",
+   "domain": "aa.com.tr"
+  },
+  {
+   "name": "الشرق الأوسط",
+   "url": "https://aawsat.com",
+   "domain": "aawsat.com"
+  },
+  {
+   "name": "عدن الغد",
+   "url": "https://adengad.net",
+   "domain": "adengad.net"
+  },
+  {
+   "name": "العربية",
+   "url": "https://www.alarabiya.net",
+   "domain": "alarabiya.net"
+  },
+  {
+   "name": "البنك الدولي",
+   "url": "https://www.albankaldawli.org",
+   "domain": "albankaldawli.org"
+  },
+  {
+   "name": "الجزيرة",
+   "url": "https://www.aljazeera.net",
+   "domain": "aljazeera.net"
+  },
+  {
+   "name": "قناة المهرية",
+   "url": "https://almahriah.net",
+   "domain": "almahriah.net"
+  },
+  {
+   "name": "المصدر أونلاين",
+   "url": "https://almasdaronline.com",
+   "domain": "almasdaronline.com"
+  },
+  {
+   "name": "صحيفة الثورة",
+   "url": "https://althawra-news.net",
+   "domain": "althawra-news.net"
+  },
+  {
+   "name": "أسوشيتد برس",
+   "url": "https://apnews.com",
+   "domain": "apnews.com"
+  },
+  {
+   "name": "الجزائرية للأنباء",
+   "url": "https://www.aps.dz",
+   "domain": "aps.dz"
+  },
+  {
+   "name": "إرنا (إيران)",
+   "url": "https://ar.irna.ir",
+   "domain": "ar.irna.ir"
+  },
+  {
+   "name": "برنامج الأغذية العالمي",
+   "url": "https://ar.wfp.org",
+   "domain": "ar.wfp.org"
+  },
+  {
+   "name": "RT عربي",
+   "url": "https://arabic.rt.com",
+   "domain": "arabic.rt.com"
+  },
+  {
+   "name": "بي بي سي عربي",
+   "url": "https://www.bbc.com/arabic",
+   "domain": "bbc.com"
+  },
+  {
+   "name": "قناة بلقيس",
+   "url": "https://belqees.tv",
+   "domain": "belqees.tv"
+  },
+  {
+   "name": "بنا (البحرين)",
+   "url": "https://www.bna.bh",
+   "domain": "bna.bh"
+  },
+  {
+   "name": "DW عربية",
+   "url": "https://www.dw.com/ar",
+   "domain": "dw.com"
+  },
+  {
+   "name": "منظمة الفاو",
+   "url": "https://www.fao.org/home/ar",
+   "domain": "fao.org"
+  },
+  {
+   "name": "فرانس 24 عربي",
+   "url": "https://www.france24.com/ar",
+   "domain": "france24.com"
+  },
+  {
+   "name": "اللجنة الدولية للصليب الأحمر",
+   "url": "https://www.icrc.org/ar",
+   "domain": "icrc.org"
+  },
+  {
+   "name": "صندوق النقد الدولي",
+   "url": "https://www.imf.org/ar",
+   "domain": "imf.org"
+  },
+  {
+   "name": "كونا (الكويت)",
+   "url": "https://www.kuna.net.kw",
+   "domain": "kuna.net.kw"
+  },
+  {
+   "name": "وال (ليبيا)",
+   "url": "https://lana.gov.ly",
+   "domain": "lana.gov.ly"
+  },
+  {
+   "name": "المغربية للأنباء",
+   "url": "https://www.mapnews.ma/ar",
+   "domain": "mapnews.ma"
+  },
+  {
+   "name": "أ ش أ (مصر)",
+   "url": "https://www.mena.org.eg",
+   "domain": "mena.org.eg"
+  },
+  {
+   "name": "منظمة مواطنة لحقوق الإنسان",
+   "url": "https://mwatana.org",
+   "domain": "mwatana.org"
+  },
+  {
+   "name": "أخبار الأمم المتحدة",
+   "url": "https://news.un.org/ar",
+   "domain": "news.un.org"
+  },
+  {
+   "name": "وكالة الأنباء العمانية",
+   "url": "https://omannews.gov.om",
+   "domain": "omannews.gov.om"
+  },
+  {
+   "name": "بترا (الأردن)",
+   "url": "https://petra.gov.jo",
+   "domain": "petra.gov.jo"
+  },
+  {
+   "name": "قنا (قطر)",
+   "url": "https://www.qna.org.qa",
+   "domain": "qna.org.qa"
+  },
+  {
+   "name": "ريليف ويب — اليمن",
+   "url": "https://reliefweb.int/country/yem",
+   "domain": "reliefweb.int"
+  },
+  {
+   "name": "رويترز عربي",
+   "url": "https://www.reuters.com/ar",
+   "domain": "reuters.com"
+  },
+  {
+   "name": "وكالة سبأ",
+   "url": "https://sabanew.net",
+   "domain": "sabanew.net",
+   "feedUrl": "https://sabanew.net/rss.php?lang=ar"
+  },
+  {
+   "name": "منظمة سام للحقوق والحريات",
+   "url": "https://samrl.org",
+   "domain": "samrl.org"
+  },
+  {
+   "name": "سانا (سوريا)",
+   "url": "https://sana.sy",
+   "domain": "sana.sy"
+  },
+  {
+   "name": "مركز صنعاء للدراسات",
+   "url": "https://sanaacenter.org",
+   "domain": "sanaacenter.org"
+  },
+  {
+   "name": "سكاي نيوز عربية",
+   "url": "https://www.skynewsarabia.com",
+   "domain": "skynewsarabia.com"
+  },
+  {
+   "name": "واس (السعودية)",
+   "url": "https://www.spa.gov.sa",
+   "domain": "spa.gov.sa"
+  },
+  {
+   "name": "تونس إفريقيا للأنباء",
+   "url": "https://www.tap.info.tn",
+   "domain": "tap.info.tn"
+  },
+  {
+   "name": "اليونسكو",
+   "url": "https://www.unesco.org/ar",
+   "domain": "unesco.org"
+  },
+  {
+   "name": "مفوضية شؤون اللاجئين",
+   "url": "https://www.unhcr.org/ar",
+   "domain": "unhcr.org"
+  },
+  {
+   "name": "اليونيسف",
+   "url": "https://www.unicef.org/ar",
+   "domain": "unicef.org"
+  },
+  {
+   "name": "أوتشا (تنسيق الشؤون الإنسانية)",
+   "url": "https://www.unocha.org",
+   "domain": "unocha.org"
+  },
+  {
+   "name": "وفا (فلسطين)",
+   "url": "https://wafa.ps",
+   "domain": "wafa.ps"
+  },
+  {
+   "name": "وام (الإمارات)",
+   "url": "https://www.wam.ae",
+   "domain": "wam.ae"
+  },
+  {
+   "name": "منظمة الصحة العالمية",
+   "url": "https://www.who.int/ar",
+   "domain": "who.int"
+  },
+  {
+   "name": "يمن شباب",
+   "url": "https://yemen-shabab.com",
+   "domain": "yemen-shabab.com"
+  },
+  {
+   "name": "المركز اليمني لاستطلاع الرأي",
+   "url": "https://www.yemenpolling.org",
+   "domain": "yemenpolling.org"
+  },
+  {
+   "name": "الهلال الأحمر اليمني",
+   "url": "https://yemenredcrescent.org",
+   "domain": "yemenredcrescent.org"
+  }
+ ],
+ "keywords": [
+  "اليمن",
+  "صحيفة الثورة",
+  "صنعاء",
+  "البحر الأحمر",
+  "غزة",
+  "المساعدات الإنسانية",
+  "الأمن الغذائي"
+ ]
+}
